@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>타임라인 멀티뷰어 - 구글 지도 다중 날짜 동선 분석기</title>
+  <meta name="description" content="구글 지도 타임라인(Timeline.json) 파일을 업로드하여 여러 날의 이동 경로와 방문 장소를 카카오 지도 위에서 한눈에 겹쳐 보고 분석하는 무료 웹 도구입니다." />
+  <meta name="keywords" content="구글 지도 타임라인, 타임라인 여러날, Timeline.json 뷰어, 이동경로 겹쳐보기, 여행 동선 기록, GPX 변환" />
+  <meta property="og:title" content="타임라인 멀티뷰어 - 구글 지도 다중 날짜 동선 분석기" />
+  <meta property="og:description" content="서버 전송 없이 내 브라우저에서 안전하게 여러 날의 구글 타임라인 이동 경로를 한눈에 겹쳐 보세요." />
+  <meta property="og:type" content="website" />
+  <!-- ▼ YOUR_KAKAO_JS_KEY 자리에 발급받은 JavaScript 키를 입력하세요 ▼ -->
+  <script type="text/javascript" src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=YOUR_KAKAO_JS_KEY"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      height: 100vh;
+      background: #121214;
+      color: #f4f4f5;
+      overflow: hidden;
+    }
+
+    /* 사이드바 레이아웃 */
+    #sidebar {
+      width: 380px;
+      padding: 16px;
+      background: #18181b;
+      border-right: 1px solid #27272a;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      z-index: 1000;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+    #sidebar::-webkit-scrollbar { width: 6px; }
+    #sidebar::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 3px; }
+
+    .brand-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #60a5fa;
+      letter-spacing: -0.3px;
+    }
+    .privacy-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #34d399;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      line-height: 1.4;
+    }
+
+    /* 파일 업로드 & 로딩 스피너 */
+    .upload-zone {
+      position: relative;
+      border: 1.5px dashed #3f3f46;
+      background: #202024;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+      transition: all 0.2s;
+      cursor: pointer;
+    }
+    .upload-zone:hover, .upload-zone.dragover {
+      border-color: #60a5fa;
+      background: #272730;
+    }
+    .upload-zone input[type="file"] { display: none; }
+    .upload-title { font-size: 0.85rem; font-weight: 600; color: #e4e4e7; margin-bottom: 4px; }
+    .upload-sub { font-size: 0.73rem; color: #a1a1aa; }
+    .upload-loading {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: #60a5fa;
+      font-weight: 600;
+      padding: 4px 0;
+    }
+    .upload-zone.loading .upload-default { display: none; }
+    .upload-zone.loading .upload-loading { display: flex; }
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid #3f3f46;
+      border-top-color: #60a5fa;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* 버튼 스타일 */
+    .btn-row { display: flex; gap: 6px; }
+    button {
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: none;
+      background: #2563eb;
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+      width: 100%;
+    }
+    button:hover { background: #1d4ed8; }
+    button:disabled { background: #27272a; color: #71717a; cursor: not-allowed; }
+    button.secondary { background: #27272a; border: 1px solid #3f3f46; color: #e4e4e7; }
+    button.secondary:hover { background: #3f3f46; }
+    button.accent { background: #059669; }
+    button.accent:hover { background: #047857; }
+    button.danger { background: #dc2626; }
+    button.danger:hover { background: #b91c1c; }
+    button.mini {
+      padding: 4px 8px;
+      font-size: 0.72rem;
+      width: auto;
+      background: #27272a;
+      border: 1px solid #3f3f46;
+      color: #d4d4d8;
+    }
+    button.mini:hover { background: #3f3f46; }
+    button.mini:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* 패널 공통 */
+    .panel {
+      padding: 12px;
+      background: #202024;
+      border: 1px solid #2e2e34;
+      border-radius: 8px;
+      font-size: 0.8rem;
+    }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      color: #93c5fd;
+      margin-bottom: 8px;
+      font-size: 0.82rem;
+    }
+
+    /* 날짜 컨트롤 */
+    .date-row { display: flex; gap: 8px; margin-bottom: 8px; }
+    .date-row > div { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 0.75rem; color: #a1a1aa; }
+    input[type="date"] {
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid #3f3f46;
+      background: #18181b;
+      color: #fff;
+      font-size: 0.8rem;
+      width: 100%;
+    }
+    .preset-row { display: flex; gap: 4px; margin-bottom: 8px; }
+    .preset-row button { padding: 5px; font-size: 0.73rem; }
+
+    /* 통계 그리드 */
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .stat-box { background: #18181b; padding: 8px 10px; border-radius: 6px; border: 1px solid #27272a; }
+    .stat-label { font-size: 0.7rem; color: #a1a1aa; }
+    .stat-val { font-size: 0.95rem; font-weight: 700; color: #f8fafc; margin-top: 2px; }
+
+    /* 경로/방문지 개별 표시 토글 바 */
+    .layer-toggle-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 8px;
+      margin-bottom: 8px;
+      background: #18181b;
+      border: 1px solid #27272a;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      color: #d4d4d8;
+    }
+    .layer-toggle-bar label {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* 날짜별 체크박스 리스트 */
+    #dateLegendList {
+      max-height: 170px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 8px;
+      background: #18181b;
+      border-radius: 5px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 0.78rem;
+      transition: background 0.15s;
+    }
+    .legend-item:hover { background: #272732; }
+    .legend-left { display: flex; align-items: center; gap: 7px; }
+    .color-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+      border: 1.5px solid #18181b;
+      box-shadow: 0 0 0 1px #71717a;
+    }
+    .legend-meta { font-size: 0.7rem; color: #a1a1aa; }
+
+    /* TOP 방문지 */
+    .top-place-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 6px;
+      border-bottom: 1px solid #27272a;
+      cursor: pointer;
+      font-size: 0.76rem;
+    }
+    .top-place-item:last-child { border-bottom: none; }
+    .top-place-item:hover { background: #27272a; border-radius: 4px; }
+
+    /* 광고 슬롯 */
+    .ad-slot-sidebar {
+      min-height: 100px;
+      background: #141417;
+      border: 1px dashed #3f3f46;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #71717a;
+      font-size: 0.72rem;
+      padding: 10px;
+      text-align: center;
+    }
+    .ad-floating {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      width: 320px;
+      height: 60px;
+      background: rgba(24, 24, 27, 0.92);
+      border: 1px solid #3f3f46;
+      border-radius: 8px;
+      z-index: 999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #a1a1aa;
+      font-size: 0.75rem;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    }
+    .ad-close {
+      position: absolute;
+      top: 4px;
+      right: 6px;
+      background: none;
+      border: none;
+      color: #71717a;
+      font-size: 0.75rem;
+      width: auto;
+      padding: 2px 4px;
+      cursor: pointer;
+    }
+
+    /* 푸터 링크 */
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px solid #27272a;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: #71717a;
+    }
+    .sidebar-footer a { color: #93c5fd; text-decoration: none; cursor: pointer; }
+    .sidebar-footer a:hover { text-decoration: underline; }
+
+    /* 지도 영역 */
+    #map-container { flex: 1; position: relative; height: 100%; }
+    #map { width: 100%; height: 100%; background: #e5e7eb; }
+
+    /* 카카오 지도 커스텀 방문지 마커 & 팝업 */
+    .kakao-visit-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 1px 5px rgba(0,0,0,0.6);
+      cursor: pointer;
+      transition: transform 0.15s, opacity 0.15s;
+    }
+    .kakao-visit-dot:hover { transform: scale(1.25); }
+    .kakao-popup-card {
+      background: #18181b;
+      color: #f4f4f5;
+      border: 1px solid #3f3f46;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.78rem;
+      line-height: 1.5;
+      min-width: 185px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+      position: relative;
+      transform: translateY(-12px);
+    }
+    .kakao-popup-close {
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      background: none;
+      border: none;
+      color: #a1a1aa;
+      font-size: 0.8rem;
+      width: auto;
+      padding: 0;
+      cursor: pointer;
+    }
+    .popup-only-btn {
+      margin-top: 8px;
+      padding: 4px 8px;
+      font-size: 0.73rem;
+      background: #27272a;
+      border: 1px solid #3f3f46;
+      color: #93c5fd;
+      border-radius: 4px;
+      cursor: pointer;
+      width: 100%;
+      font-weight: 600;
+    }
+    .popup-only-btn:hover { background: #3f3f46; color: #fff; }
+
+    /* 모바일 토글 버튼 */
+    #mobileToggleBtn {
+      display: none;
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 1100;
+      width: auto;
+      padding: 8px 12px;
+      background: #18181b;
+      border: 1px solid #3f3f46;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+    }
+
+    /* 모달 공통 */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 2000;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.active { display: flex; }
+    .modal-box {
+      background: #18181b;
+      border: 1px solid #3f3f46;
+      border-radius: 12px;
+      max-width: 640px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 22px;
+      color: #e4e4e7;
+      font-size: 0.85rem;
+      line-height: 1.65;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #27272a;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .modal-header h2 { font-size: 1.05rem; color: #60a5fa; }
+    .modal-close { width: auto; background: #27272a; padding: 4px 10px; }
+    .guide-step {
+      background: #202024;
+      border-left: 3px solid #3b82f6;
+      padding: 10px 12px;
+      border-radius: 4px;
+      margin-bottom: 10px;
+    }
+    .tab-row { display: flex; gap: 6px; margin-bottom: 12px; }
+    .tab-btn { background: #27272a; color: #a1a1aa; }
+    .tab-btn.active { background: #2563eb; color: #fff; }
+
+    @media (max-width: 768px) {
+      #sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 320px;
+        transform: translateX(0);
+        transition: transform 0.25s ease;
+      }
+      #sidebar.collapsed { transform: translateX(-100%); }
+      #mobileToggleBtn { display: block; }
+    }
+  </style>
+</head>
+<body>
+
+  <button id="mobileToggleBtn">☰ 메뉴 열기/닫기</button>
+
+  <aside id="sidebar">
+    <div class="brand-header">
+      <span class="brand-title">🗺️ 타임라인 멀티뷰어</span>
+      <button class="mini" id="mapTypeToggleBtn">위성(스카이뷰)</button>
+    </div>
+
+    <div class="privacy-badge">
+      <span>🔒</span>
+      <span><b>100% 브라우저 로컬 처리:</b> 위치 파일은 서버로 전송되지 않으며 내 기기에서만 안전하게 분석됩니다.</span>
+    </div>
+
+    <!-- 업로드 및 로딩 스피너 -->
+    <div class="upload-zone" id="dropZone">
+      <div class="upload-default">
+        <div class="upload-title">📁 Timeline.json 클릭 또는 드래그</div>
+        <div class="upload-sub" id="fileStatusText">스마트폰에서 내보낸 JSON 파일을 올려주세요</div>
+      </div>
+      <div class="upload-loading">
+        <span class="spinner"></span>
+        <span>타임라인 데이터 분석 중...</span>
+      </div>
+      <input type="file" id="fileInput" accept=".json" />
+    </div>
+
+    <div class="btn-row">
+      <button class="accent" id="sampleBtn">✨ 샘플 데이터 체험</button>
+      <button class="secondary" id="openGuideBtn">📥 파일 추출 방법</button>
+    </div>
+
+    <div class="btn-row" id="cacheControlRow" style="display:none;">
+      <button class="danger mini" id="clearCacheBtn" style="width:100%;">🗑️ 브라우저에 저장된 타임라인 데이터 즉시 삭제</button>
+    </div>
+
+    <!-- 날짜 범위 선택 및 내보내기 패널 -->
+    <div class="panel">
+      <div class="panel-header">
+        <span>조회 기간 설정</span>
+        <div style="display:flex; gap:4px;">
+          <button class="mini" id="exportGpxBtn" disabled title="선택된 날짜 경로를 GPX 파일로 저장">GPX 다운로드</button>
+        </div>
+      </div>
+      <div class="date-row">
+        <div>
+          <label for="startDate">시작일</label>
+          <input type="date" id="startDate" disabled />
+        </div>
+        <div>
+          <label for="endDate">종료일</label>
+          <input type="date" id="endDate" disabled />
+        </div>
+      </div>
+      <div class="preset-row">
+        <button class="secondary" data-days="7" disabled>최근 7일</button>
+        <button class="secondary" data-days="30" disabled>최근 30일</button>
+        <button class="secondary" data-days="all" disabled>전체 기간</button>
+      </div>
+      <button id="renderBtn" disabled>선택 기간 지도 적용</button>
+    </div>
+
+    <!-- 통계 요약 패널 -->
+    <div class="panel">
+      <div class="panel-header"><span>기간 이동 요약</span></div>
+      <div id="statsContent" style="color:#a1a1aa; font-size:0.76rem;">
+        데이터를 불러오면 총 이동 거리와 방문 통계가 표시됩니다.
+      </div>
+    </div>
+
+    <!-- 날짜별 체크박스 필터 및 레이어 토글 -->
+    <div class="panel" id="legendPanel" style="display:none;">
+      <div class="panel-header">
+        <span>날짜별 동선 ON/OFF</span>
+        <div style="display:flex; gap:4px;">
+          <button class="mini" id="selectAllBtn">전체 선택</button>
+          <button class="mini" id="deselectAllBtn">전체 해제</button>
+        </div>
+      </div>
+      <div class="layer-toggle-bar">
+        <label><input type="checkbox" id="togglePaths" checked /> 경로(선) 표시</label>
+        <label><input type="checkbox" id="toggleVisits" checked /> 방문지(점) 표시</label>
+      </div>
+      <div id="dateLegendList"></div>
+    </div>
+
+    <!-- 최장 체류 장소 TOP 5 -->
+    <div class="panel" id="topPlacesPanel" style="display:none;">
+      <div class="panel-header"><span>최장 체류 지점 TOP 5 (클릭 시 이동)</span></div>
+      <div id="topPlacesList"></div>
+    </div>
+
+    <!-- 사이드바 광고 슬롯 -->
+    <div class="ad-slot-sidebar">
+      <span>ADVERTISEMENT</span>
+      <span style="margin-top:4px; color:#52525b;">Google AdSense (300x250 / 반응형 슬롯 영역)</span>
+    </div>
+
+    <!-- 하단 정보 및 정책 링크 -->
+    <div class="sidebar-footer">
+      <a id="openAboutBtn">서비스 소개 · FAQ · 개인정보처리방침</a>
+      <span>v2.0 (Kakao)</span>
+    </div>
+  </aside>
+
+  <main id="map-container">
+    <div id="map"></div>
+    <div class="ad-floating" id="floatingAd">
+      <button class="ad-close" onclick="document.getElementById('floatingAd').style.display='none'">✕</button>
+      <span>AdSense 하단 배너 영역 (320x50)</span>
+    </div>
+  </main>
+
+  <!-- 모달 1: Timeline.json 추출 가이드 -->
+  <div class="modal-backdrop" id="guideModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>📥 스마트폰에서 Timeline.json 추출하는 방법</h2>
+        <button class="modal-close" onclick="closeModal('guideModal')">닫기 ✕</button>
+      </div>
+      <p style="margin-bottom:12px; color:#a1a1aa;">
+        구글 정책 변경으로 인해 타임라인 데이터는 웹(PC)이 아닌 <b>스마트폰 기기 내부</b>에 저장됩니다. 아래 순서대로 내보내기를 진행해 주세요.
+      </p>
+      <div class="tab-row">
+        <button class="tab-btn active" id="tabAndroidBtn" onclick="switchGuideTab('android')">🤖 Android (갤럭시 등)</button>
+        <button class="tab-btn" id="tabIosBtn" onclick="switchGuideTab('ios')">🍎 iOS (아이폰)</button>
+      </div>
+      <div id="guideAndroid">
+        <div class="guide-step"><b>1단계:</b> 스마트폰 기본 <b>[설정]</b> 앱을 열고 <b>[위치]</b> 메뉴로 들어갑니다.</div>
+        <div class="guide-step"><b>2단계:</b> <b>[위치 서비스]</b> &gt; <b>[타임라인]</b>(또는 Google 위치 기록)을 선택합니다.</div>
+        <div class="guide-step"><b>3단계:</b> 화면 하단의 <b>[타임라인 데이터 내보내기]</b>를 누르고 기기 내 폴더에 <code>Timeline.json</code>(또는 <code>타임라인.json</code>) 파일을 저장합니다.</div>
+        <div class="guide-step"><b>4단계:</b> 저장된 파일을 PC로 옮기거나 스마트폰 브라우저에서 바로 이 페이지에 업로드하면 즉시 분석됩니다.</div>
+      </div>
+      <div id="guideIos" style="display:none;">
+        <div class="guide-step"><b>1단계:</b> 아이폰에서 <b>[구글 지도(Google Maps)]</b> 앱을 실행합니다.</div>
+        <div class="guide-step"><b>2단계:</b> 우측 상단 <b>[프로필 아이콘]</b> &gt; <b>[설정]</b> &gt; <b>[개인 콘텐츠]</b>(또는 위치 및 개인정보)로 이동합니다.</div>
+        <div class="guide-step"><b>3단계:</b> 아래로 스크롤하여 <b>[타임라인 데이터 내보내기]</b>를 선택해 파일 앱에 저장한 뒤 업로드합니다.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 모달 2: 서비스 소개, FAQ, 개인정보처리방침 -->
+  <div class="modal-backdrop" id="aboutModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>📖 서비스 안내 · FAQ · 개인정보처리방침</h2>
+        <button class="modal-close" onclick="closeModal('aboutModal')">닫기 ✕</button>
+      </div>
+      <h3 style="color:#93c5fd; margin-bottom:6px;">1. 서비스 소개</h3>
+      <p style="margin-bottom:14px;">
+        <b>타임라인 멀티뷰어(Timeline Multi-Viewer)</b>는 구글 지도 앱의 기본 타임라인 기능에서 지원하지 않는 <b>'다중 날짜(여러 날) 이동 경로 겹쳐 보기'</b>를 해결하기 위해 제작된 무료 웹 도구입니다.
+      </p>
+      <h3 style="color:#93c5fd; margin-bottom:6px;">2. 자주 묻는 질문 (FAQ)</h3>
+      <div class="guide-step">
+        <b>Q. 내 위치 기록 파일이 외부 서버로 유출되지 않나요?</b><br>
+        A. 절대 전송되지 않습니다. HTML5 <code>FileReader</code> API와 브라우저 내부 <code>IndexedDB</code>만을 사용하여 오직 사용자의 기기 안에서만 파일을 읽고 지도에 렌더링합니다.
+      </div>
+      <div class="guide-step">
+        <b>Q. 다른 지도 앱이나 운동 앱으로 경로를 옮길 수 있나요?</b><br>
+        A. 네, 조회 기간 설정 패널 우측 상단의 <b>[GPX 다운로드]</b> 버튼을 누르면 선택한 날짜들의 이동 경로가 표준 <code>.gpx</code> 파일로 변환됩니다.
+      </div>
+      <h3 style="color:#93c5fd; margin-bottom:6px;">3. 개인정보처리방침 (Privacy Policy)</h3>
+      <p style="font-size:0.78rem; color:#a1a1aa;">
+        1) 본 서비스는 회원가입이나 로그인을 요구하지 않으며, 업로드하는 위치 기록 파일을 원격 서버로 전송·수집하지 않습니다.<br>
+        2) 업로드된 데이터는 사용자 편의를 위해 브라우저 내부 <code>IndexedDB</code>에 임시 캐싱될 수 있으며, [저장된 데이터 삭제] 버튼으로 즉시 파기할 수 있습니다.<br>
+        3) 무료 운영을 위해 Google AdSense 등 제3자 광고가 게재될 수 있으며, 이 과정에서 브라우저 쿠키가 사용될 수 있습니다.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. 카카오 지도 초기화
+    // ==========================================
+    let map = null;
+    let activePopup = null;
+    let isSkyview = false;
+
+    if (typeof kakao === 'undefined' || !kakao.maps) {
+      document.getElementById('map').innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:center;height:100%;background:#18181b;color:#f87171;padding:24px;text-align:center;line-height:1.6;">
+          <div>
+            <h3>카카오 지도를 불러오지 못했습니다.</h3><br>
+            1) 코드 상단의 <b>YOUR_KAKAO_JS_KEY</b>를 발급받은 JavaScript 키로 교체했는지 확인해 주세요.<br>
+            2) 로컬 파일(file://)이 아닌 <b>VS Code Live Server(http://127.0.0.1:5500)</b> 또는 <b>배포 도메인(https://)</b>에서 열고,<br>
+            카카오 디벨로퍼스 [플랫폼 &gt; Web]에 해당 주소를 등록했는지 확인해 주세요.
+          </div>
+        </div>`;
+    } else {
+      map = new kakao.maps.Map(document.getElementById('map'), {
+        center: new kakao.maps.LatLng(37.5665, 126.9780),
+        level: 7
+      });
+      map.addControl(new kakao.maps.ZoomControl(), kakao.maps.ControlPosition.TOPRIGHT);
+      kakao.maps.event.addListener(map, 'click', closeActivePopup);
+    }
+
+    const mapTypeBtn = document.getElementById('mapTypeToggleBtn');
+    mapTypeBtn.addEventListener('click', () => {
+      if (!map) return;
+      isSkyview = !isSkyview;
+      map.setMapTypeId(isSkyview ? kakao.maps.MapTypeId.HYBRID : kakao.maps.MapTypeId.ROADMAP);
+      mapTypeBtn.textContent = isSkyview ? '일반 지도' : '위성(스카이뷰)';
+    });
+
+    function closeActivePopup() {
+      if (activePopup) {
+        activePopup.setMap(null);
+        activePopup = null;
+      }
+    }
+
+    function openPopupAt(latlng, htmlContent) {
+      closeActivePopup();
+      const el = document.createElement('div');
+      el.className = 'kakao-popup-card';
+      el.innerHTML = `<button type="button" class="kakao-popup-close" onclick="window.closeKakaoPopup()">✕</button>${htmlContent}`;
+      activePopup = new kakao.maps.CustomOverlay({
+        position: latlng,
+        content: el,
+        yAnchor: 1.0,
+        zIndex: 999
+      });
+      activePopup.setMap(map);
+    }
+    window.closeKakaoPopup = closeActivePopup;
+
+    document.getElementById('mobileToggleBtn').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.toggle('collapsed');
+    });
+
+    function openModal(id) { document.getElementById(id).classList.add('active'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+    document.getElementById('openGuideBtn').addEventListener('click', () => openModal('guideModal'));
+    document.getElementById('openAboutBtn').addEventListener('click', () => openModal('aboutModal'));
+
+    function switchGuideTab(os) {
+      document.getElementById('guideAndroid').style.display = os === 'android' ? 'block' : 'none';
+      document.getElementById('guideIos').style.display = os === 'ios' ? 'block' : 'none';
+      document.getElementById('tabAndroidBtn').classList.toggle('active', os === 'android');
+      document.getElementById('tabIosBtn').classList.toggle('active', os === 'ios');
+    }
+
+    // ==========================================
+    // 2. IndexedDB 브라우저 로컬 캐싱
+    // ==========================================
+    const DB_NAME = 'TimelineViewerDB';
+    const STORE_NAME = 'timelineStore';
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => e.target.result.createObjectStore(STORE_NAME);
+        req.onsuccess = (e) => resolve(e.target.result);
+        req.onerror = (e) => reject(e);
+      });
+    }
+
+    async function saveToCache(segments, fileName) {
+      try {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put({ segments, fileName, savedAt: new Date().toISOString() }, 'cachedTimeline');
+        document.getElementById('cacheControlRow').style.display = 'flex';
+      } catch (e) {}
+    }
+
+    async function loadFromCache() {
+      try {
+        const db = await openDB();
+        return new Promise((resolve) => {
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const req = tx.objectStore(STORE_NAME).get('cachedTimeline');
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (e) { return null; }
+    }
+
+    async function clearCache() {
+      const db = await openDB();
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).delete('cachedTimeline');
+      location.reload();
+    }
+    document.getElementById('clearCacheBtn').addEventListener('click', clearCache);
+
+    // ==========================================
+    // 3. 데이터 파싱 및 유틸리티
+    // ==========================================
+    let rawSegments = [];
+    let dateLayers = {};
+    let activeDates = new Set();
+
+    const dayColors = [
+      '#2563eb', '#e11d48', '#16a34a', '#9333ea', '#ea580c',
+      '#0891b2', '#db2777', '#ca8a04', '#4f46e5', '#059669'
+    ];
+
+    const activityLabelMap = {
+      WALKING: '도보', RUNNING: '달리기', CYCLING: '자전거',
+      IN_VEHICLE: '차량/버스', IN_PASSENGER_VEHICLE: '승용차',
+      IN_SUBWAY: '지하철', IN_TRAIN: '기차', IN_BUS: '버스',
+      FLYING: '항공', STILL: '정지', UNKNOWN_ACTIVITY_TYPE: '이동'
+    };
+
+    function parseLatLng(locObj) {
+      if (!locObj) return null;
+      if (typeof locObj === 'string') {
+        const cleaned = locObj.replace(/°/g, '').split(',');
+        if (cleaned.length === 2) {
+          const lat = parseFloat(cleaned[0].trim());
+          const lng = parseFloat(cleaned[1].trim());
+          if (!isNaN(lat) && !isNaN(lng)) return [lat, lng];
+        }
+      }
+      if (locObj.latLng) return parseLatLng(locObj.latLng);
+      if (locObj.latitudeE7 && locObj.longitudeE7) {
+        return [locObj.latitudeE7 / 1e7, locObj.longitudeE7 / 1e7];
+      }
+      return null;
+    }
+
+    function calcDistanceKm(latlngs) {
+      let total = 0;
+      for (let i = 1; i < latlngs.length; i++) {
+        const [lat1, lon1] = latlngs[i - 1];
+        const [lat2, lon2] = latlngs[i];
+        const R = 6371;
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLon = (lon2 - lon1) * Math.PI / 180;
+        const a = Math.sin(dLat / 2) ** 2 +
+                  Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                  Math.sin(dLon / 2) ** 2;
+        total += R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+      return total;
+    }
+
+    function getDurationMinutes(startIso, endIso) {
+      if (!startIso || !endIso) return 0;
+      return Math.max(0, Math.round((new Date(endIso) - new Date(startIso)) / 60000));
+    }
+
+    function formatMinutes(mins) {
+      if (mins < 60) return `${mins}분`;
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return m > 0 ? `${h}시간 ${m}분` : `${h}시간`;
+    }
+
+    function getDayOfWeek(dateStr) {
+      return ['일', '월', '화', '수', '목', '금', '토'][new Date(dateStr).getDay()];
+    }
+
+    function normalizeTimelineData(json) {
+      if (json.semanticSegments && Array.isArray(json.semanticSegments)) return json.semanticSegments;
+      if (json.timelineObjects && Array.isArray(json.timelineObjects)) {
+        return json.timelineObjects.map(obj => {
+          if (obj.placeVisit) {
+            const pv = obj.placeVisit;
+            return {
+              startTime: pv.duration?.startTimestamp,
+              endTime: pv.duration?.endTimestamp,
+              visit: { topCandidate: { placeLocation: pv.location, semanticType: pv.location?.name || '' } }
+            };
+          }
+          if (obj.activitySegment) {
+            const as = obj.activitySegment;
+            const pts = (as.waypointPath?.waypoints || []).map(w => ({ point: `${w.latE7 / 1e7}, ${w.lngE7 / 1e7}` }));
+            return {
+              startTime: as.duration?.startTimestamp,
+              endTime: as.duration?.endTimestamp,
+              activity: { start: as.startLocation, end: as.endLocation, distanceMeters: as.distance, topCandidate: { type: as.activityType } },
+              timelinePath: pts.length > 1 ? pts : null
+            };
+          }
+          return null;
+        }).filter(Boolean);
+      }
+      return [];
+    }
+
+    // ==========================================
+    // 4. 데이터 초기화 및 파일 업로드
+    // ==========================================
+    function initializeSegments(segments, labelName, saveCacheFlag = true) {
+      rawSegments = segments;
+      const dates = rawSegments.map(s => s.startTime ? s.startTime.slice(0, 10) : null).filter(Boolean).sort();
+      if (dates.length === 0) return alert('유효한 날짜/위치 세그먼트를 찾을 수 없습니다.');
+
+      const minDate = dates[0];
+      const maxDate = dates[dates.length - 1];
+      const startInput = document.getElementById('startDate');
+      const endInput = document.getElementById('endDate');
+
+      startInput.min = minDate; startInput.max = maxDate;
+      endInput.min = minDate; endInput.max = maxDate;
+
+      endInput.value = maxDate;
+      const d = new Date(maxDate);
+      d.setDate(d.getDate() - 7);
+      const defaultStart = d.toISOString().slice(0, 10);
+      startInput.value = defaultStart < minDate ? minDate : defaultStart;
+
+      startInput.disabled = false;
+      endInput.disabled = false;
+      document.getElementById('renderBtn').disabled = false;
+      document.getElementById('exportGpxBtn').disabled = false;
+      document.querySelectorAll('.preset-row button').forEach(b => b.disabled = false);
+
+      document.getElementById('fileStatusText').innerHTML = `<b style="color:#60a5fa;">${labelName}</b> (${rawSegments.length.toLocaleString()}개 기록 로드됨)`;
+      if (saveCacheFlag) saveToCache(rawSegments, labelName);
+      buildPeriodData(true);
+    }
+
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    dropZone.addEventListener('click', () => fileInput.click());
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      if (e.dataTransfer.files.length > 0) handleFile(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) handleFile(e.target.files[0]);
+    });
+
+    function handleFile(file) {
+      dropZone.classList.add('loading');
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        setTimeout(() => {
+          try {
+            const json = JSON.parse(event.target.result);
+            initializeSegments(normalizeTimelineData(json), file.name, true);
+          } catch (err) {
+            alert('JSON 파일 파싱 오류: ' + err.message);
+          } finally {
+            dropZone.classList.remove('loading');
+          }
+        }, 40);
+      };
+      reader.onerror = () => { dropZone.classList.remove('loading'); alert('파일 읽기 오류'); };
+      reader.readAsText(file);
+    }
+
+    document.querySelectorAll('.preset-row button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const startInput = document.getElementById('startDate');
+        const endInput = document.getElementById('endDate');
+        endInput.value = endInput.max;
+        if (btn.dataset.days === 'all') {
+          startInput.value = startInput.min;
+        } else {
+          const d = new Date(endInput.max);
+          d.setDate(d.getDate() - (parseInt(btn.dataset.days, 10) - 1));
+          const target = d.toISOString().slice(0, 10);
+          startInput.value = target < startInput.min ? startInput.min : target;
+        }
+        buildPeriodData(true);
+      });
+    });
+
+    // ==========================================
+    // 5. 레이어 표시/숨김, 호버 하이라이트, '이 날짜만 보기'
+    // ==========================================
+    const togglePathsEl = document.getElementById('togglePaths');
+    const toggleVisitsEl = document.getElementById('toggleVisits');
+
+    function syncDateVisibility(dateStr) {
+      const group = dateLayers[dateStr];
+      if (!group || !map) return;
+      const isDateActive = activeDates.has(dateStr);
+      const showPath = isDateActive && togglePathsEl.checked;
+      const showVisit = isDateActive && toggleVisitsEl.checked;
+
+      group.paths.forEach(p => p.line.setMap(showPath ? map : null));
+      group.visits.forEach(v => v.overlay.setMap(showVisit ? map : null));
+    }
+
+    function syncAllVisibility() {
+      Object.keys(dateLayers).forEach(syncDateVisibility);
+    }
+
+    togglePathsEl.addEventListener('change', syncAllVisibility);
+    toggleVisitsEl.addEventListener('change', syncAllVisibility);
+
+    function highlightDate(targetDate) {
+      if (!activeDates.has(targetDate)) return;
+      Object.entries(dateLayers).forEach(([d, group]) => {
+        if (!activeDates.has(d)) return;
+        const isTarget = d === targetDate;
+        group.paths.forEach(p => {
+          p.line.setOptions({
+            strokeWeight: isTarget ? p.origWeight + 2 : p.origWeight,
+            strokeOpacity: isTarget ? 1.0 : 0.14
+          });
+          if (isTarget) p.line.setZIndex(p.origZ + 50);
+        });
+        group.visits.forEach(v => {
+          v.dotEl.style.opacity = isTarget ? '1' : '0.18';
+          v.overlay.setZIndex(isTarget ? 100 : 10);
+        });
+      });
+    }
+
+    function resetHighlight() {
+      Object.entries(dateLayers).forEach(([d, group]) => {
+        if (!activeDates.has(d)) return;
+        group.paths.forEach(p => {
+          p.line.setOptions({ strokeWeight: p.origWeight, strokeOpacity: p.origOpacity });
+          p.line.setZIndex(p.origZ);
+        });
+        group.visits.forEach(v => {
+          v.dotEl.style.opacity = '1';
+          v.overlay.setZIndex(20);
+        });
+      });
+    }
+
+    window.showOnlyDate = function(targetDate) {
+      closeActivePopup();
+      resetHighlight();
+      document.querySelectorAll('#dateLegendList input[type="checkbox"]').forEach(cb => {
+        const d = cb.dataset.date;
+        const keep = (d === targetDate);
+        cb.checked = keep;
+        if (keep) activeDates.add(d);
+        else activeDates.delete(d);
+      });
+      syncAllVisibility();
+      fitActiveBounds();
+    };
+
+    // ==========================================
+    // 6. 카카오 지도 렌더링 및 통계 집계
+    // ==========================================
+    function buildPeriodData(shouldFitBounds = true) {
+      if (!map) return;
+      const startStr = document.getElementById('startDate').value;
+      const endStr = document.getElementById('endDate').value;
+      if (!startStr || !endStr) return;
+
+      closeActivePopup();
+      Object.values(dateLayers).forEach(group => {
+        group.paths.forEach(p => p.line.setMap(null));
+        group.visits.forEach(v => v.overlay.setMap(null));
+      });
+      dateLayers = {};
+      activeDates.clear();
+
+      const groupedByDate = {};
+      rawSegments.forEach(seg => {
+        if (!seg.startTime) return;
+        const segDate = seg.startTime.slice(0, 10);
+        if (segDate < startStr || segDate > endStr) return;
+        if (!groupedByDate[segDate]) groupedByDate[segDate] = [];
+        groupedByDate[segDate].push(seg);
+      });
+
+      const sortedDates = Object.keys(groupedByDate).sort();
+      const dateMeta = {};
+      const placeCluster = {};
+      let totalDistanceKm = 0;
+      let totalVisits = 0;
+      let totalPaths = 0;
+
+      sortedDates.forEach((dateStr, idx) => {
+        const color = dayColors[idx % dayColors.length];
+        const group = { paths: [], visits: [], coords: [] };
+        dateLayers[dateStr] = group;
+        activeDates.add(dateStr);
+
+        let dayDist = 0;
+        let dayVisits = 0;
+
+        groupedByDate[dateStr].forEach(seg => {
+          const durationMin = getDurationMinutes(seg.startTime, seg.endTime);
+          const timeRange = `${seg.startTime.slice(11, 16)} ~ ${seg.endTime?.slice(11, 16) || ''}`;
+
+          let pathCoords = [];
+          if (seg.timelinePath && Array.isArray(seg.timelinePath)) {
+            pathCoords = seg.timelinePath.map(p => parseLatLng(p.point)).filter(Boolean);
+          } else if (seg.activity && seg.activity.start && seg.activity.end) {
+            const s = parseLatLng(seg.activity.start);
+            const e = parseLatLng(seg.activity.end);
+            if (s && e) pathCoords = [s, e];
+          }
+
+          if (pathCoords.length > 1) {
+            const kakaoPath = pathCoords.map(ll => new kakao.maps.LatLng(ll[0], ll[1]));
+            kakaoPath.forEach(kp => group.coords.push(kp));
+
+            const distKm = seg.activity?.distanceMeters
+              ? seg.activity.distanceMeters / 1000
+              : calcDistanceKm(pathCoords);
+
+            dayDist += distKm;
+            totalDistanceKm += distKm;
+            totalPaths++;
+
+            const rawType = seg.activity?.topCandidate?.type || 'UNKNOWN_ACTIVITY_TYPE';
+            const modeLabel = activityLabelMap[rawType] || rawType;
+
+            // 외곽 흰색 케이싱 라인
+            const casingLine = new kakao.maps.Polyline({
+              path: kakaoPath,
+              strokeWeight: 7.5,
+              strokeColor: '#ffffff',
+              strokeOpacity: 0.9,
+              strokeStyle: 'solid',
+              zIndex: 5
+            });
+            group.paths.push({ line: casingLine, origWeight: 7.5, origOpacity: 0.9, origZ: 5 });
+
+            // 메인 컬러 라인
+            const mainLine = new kakao.maps.Polyline({
+              path: kakaoPath,
+              strokeWeight: 4.5,
+              strokeColor: color,
+              strokeOpacity: 0.95,
+              strokeStyle: 'solid',
+              zIndex: 6
+            });
+
+            const midPoint = kakaoPath[Math.floor(kakaoPath.length / 2)];
+            kakao.maps.event.addListener(mainLine, 'click', (mouseEvent) => {
+              const clickPos = mouseEvent?.latLng || midPoint;
+              openPopupAt(clickPos, `
+                <b style="color:${color};">● ${dateStr} (${getDayOfWeek(dateStr)})</b><br>
+                <b>이동 수단:</b> ${modeLabel}<br>
+                <b>시간:</b> ${timeRange} (${formatMinutes(durationMin)})<br>
+                <b>이동 거리:</b> ${distKm.toFixed(2)} km
+                <button type="button" class="popup-only-btn" onclick="window.showOnlyDate('${dateStr}')">이 날짜만 보기</button>
+              `);
+            });
+            group.paths.push({ line: mainLine, origWeight: 4.5, origOpacity: 0.95, origZ: 6 });
+          }
+
+          if (seg.visit && seg.visit.topCandidate) {
+            const ll = parseLatLng(seg.visit.topCandidate.placeLocation);
+            if (ll) {
+              dayVisits++;
+              totalVisits++;
+              const kPos = new kakao.maps.LatLng(ll[0], ll[1]);
+              group.coords.push(kPos);
+
+              const semanticType = seg.visit.topCandidate.semanticType || '';
+              const customName = seg.visit.topCandidate.placeName || '';
+              const labelText = customName || (semanticType === 'INFERRED_HOME' ? '거주지(집)' :
+                                semanticType === 'INFERRED_WORK' ? '근무지(직장)' :
+                                `방문지 (${ll[0].toFixed(4)}, ${ll[1].toFixed(4)})`);
+
+              const dotEl = document.createElement('div');
+              dotEl.className = 'kakao-visit-dot';
+              dotEl.style.backgroundColor = color;
+              dotEl.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                openPopupAt(kPos, `
+                  <b style="color:${color};">📍 ${dateStr} (${getDayOfWeek(dateStr)})</b><br>
+                  <b>장소:</b> ${labelText}<br>
+                  <b>체류:</b> ${timeRange} (${formatMinutes(durationMin)})
+                  <button type="button" class="popup-only-btn" onclick="window.showOnlyDate('${dateStr}')">이 날짜만 보기</button>
+                `);
+              });
+
+              const overlay = new kakao.maps.CustomOverlay({
+                position: kPos,
+                content: dotEl,
+                yAnchor: 0.5,
+                xAnchor: 0.5,
+                zIndex: 20
+              });
+              group.visits.push({ overlay, dotEl });
+
+              const clusterKey = `${ll[0].toFixed(3)},${ll[1].toFixed(3)}`;
+              if (!placeCluster[clusterKey]) {
+                placeCluster[clusterKey] = { kPos, totalMin: 0, count: 0, label: labelText };
+              }
+              placeCluster[clusterKey].totalMin += durationMin;
+              placeCluster[clusterKey].count += 1;
+            }
+          }
+        });
+
+        dateMeta[dateStr] = { color, dayDist, dayVisits };
+      });
+
+      syncAllVisibility();
+
+      document.getElementById('statsContent').innerHTML = `
+        <div class="stat-grid">
+          <div class="stat-box">
+            <div class="stat-label">총 이동 거리</div>
+            <div class="stat-val">${totalDistanceKm.toFixed(1)} km</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">방문 / 이동 건수</div>
+            <div class="stat-val">${totalVisits}곳 / ${totalPaths}건</div>
+          </div>
+        </div>
+        <div style="font-size:0.73rem; color:#a1a1aa;">
+          조회 기간: ${startStr} ~ ${endStr} (활동일 ${sortedDates.length}일)
+        </div>
+      `;
+
+      const legendPanel = document.getElementById('legendPanel');
+      const legendList = document.getElementById('dateLegendList');
+      legendList.innerHTML = '';
+
+      if (sortedDates.length > 0) {
+        legendPanel.style.display = 'block';
+        sortedDates.forEach(dateStr => {
+          const meta = dateMeta[dateStr];
+          const item = document.createElement('label');
+          item.className = 'legend-item';
+          item.innerHTML = `
+            <div class="legend-left">
+              <input type="checkbox" checked data-date="${dateStr}" />
+              <span class="color-dot" style="background:${meta.color};"></span>
+              <span>${dateStr} (${getDayOfWeek(dateStr)})</span>
+            </div>
+            <span class="legend-meta">${meta.dayDist.toFixed(1)}km · ${meta.dayVisits}곳</span>
+          `;
+          item.addEventListener('mouseenter', () => highlightDate(dateStr));
+          item.addEventListener('mouseleave', resetHighlight);
+          item.querySelector('input').addEventListener('change', (ev) => {
+            if (ev.target.checked) activeDates.add(dateStr);
+            else activeDates.delete(dateStr);
+            syncDateVisibility(dateStr);
+            resetHighlight();
+          });
+          legendList.appendChild(item);
+        });
+      } else {
+        legendPanel.style.display = 'none';
+      }
+
+      const topPlacesPanel = document.getElementById('topPlacesPanel');
+      const topPlacesList = document.getElementById('topPlacesList');
+      topPlacesList.innerHTML = '';
+
+      const sortedPlaces = Object.values(placeCluster).sort((a, b) => b.totalMin - a.totalMin).slice(0, 5);
+      if (sortedPlaces.length > 0) {
+        topPlacesPanel.style.display = 'block';
+        sortedPlaces.forEach((p, idx) => {
+          const row = document.createElement('div');
+          row.className = 'top-place-item';
+          row.innerHTML = `
+            <span><b>${idx + 1}.</b> ${p.label} <span style="color:#a1a1aa;">(${p.count}회)</span></span>
+            <span style="color:#60a5fa; font-weight:600;">${formatMinutes(p.totalMin)}</span>
+          `;
+          row.addEventListener('click', () => {
+            map.setCenter(p.kPos);
+            map.setLevel(3);
+          });
+          topPlacesList.appendChild(row);
+        });
+      } else {
+        topPlacesPanel.style.display = 'none';
+      }
+
+      if (shouldFitBounds) fitActiveBounds();
+    }
+
+    function fitActiveBounds() {
+      if (!map) return;
+      const bounds = new kakao.maps.LatLngBounds();
+      let hasPoint = false;
+      activeDates.forEach(dateStr => {
+        const group = dateLayers[dateStr];
+        if (!group) return;
+        group.coords.forEach(kp => {
+          bounds.extend(kp);
+          hasPoint = true;
+        });
+      });
+      if (hasPoint) map.setBounds(bounds, 50, 50, 50, 50);
+    }
+
+    document.getElementById('selectAllBtn').addEventListener('click', () => {
+      document.querySelectorAll('#dateLegendList input[type="checkbox"]').forEach(cb => {
+        cb.checked = true;
+        activeDates.add(cb.dataset.date);
+      });
+      syncAllVisibility();
+      resetHighlight();
+    });
+
+    document.getElementById('deselectAllBtn').addEventListener('click', () => {
+      document.querySelectorAll('#dateLegendList input[type="checkbox"]').forEach(cb => {
+        cb.checked = false;
+        activeDates.delete(cb.dataset.date);
+      });
+      syncAllVisibility();
+    });
+
+    document.getElementById('renderBtn').addEventListener('click', () => buildPeriodData(true));
+
+    // ==========================================
+    // 7. GPX 내보내기
+    // ==========================================
+    document.getElementById('exportGpxBtn').addEventListener('click', () => {
+      if (activeDates.size === 0) return alert('선택된 날짜가 없습니다.');
+      let gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="TimelineMultiViewer">\n`;
+      rawSegments.forEach(seg => {
+        if (!seg.startTime) return;
+        const d = seg.startTime.slice(0, 10);
+        if (!activeDates.has(d)) return;
+        if (seg.timelinePath && seg.timelinePath.length > 1) {
+          gpx += `  <trk><name>${d} (${seg.startTime.slice(11,16)})</name><trkseg>\n`;
+          seg.timelinePath.forEach(pt => {
+            const ll = parseLatLng(pt.point);
+            if (ll) gpx += `    <trkpt lat="${ll[0]}" lon="${ll[1]}"></trkpt>\n`;
+          });
+          gpx += `  </trkseg></trk>\n`;
+        }
+      });
+      gpx += `</gpx>`;
+      const blob = new Blob([gpx], { type: 'application/gpx+xml' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `timeline_${document.getElementById('startDate').value}_${document.getElementById('endDate').value}.gpx`;
+      a.click();
+    });
+
+    // ==========================================
+    // 8. 원클릭 데모(샘플) 데이터
+    // ==========================================
+    document.getElementById('sampleBtn').addEventListener('click', () => {
+      const sampleSegments = [
+        {
+          startTime: "2026-11-14T09:00:00+09:00", endTime: "2026-11-14T10:20:00+09:00",
+          visit: { topCandidate: { placeLocation: { latLng: "37.5547°, 126.9707°" }, placeName: "서울역 광장" } }
+        },
+        {
+          startTime: "2026-11-14T10:20:00+09:00", endTime: "2026-11-14T11:00:00+09:00",
+          activity: { topCandidate: { type: "IN_SUBWAY" }, distanceMeters: 4200 },
+          timelinePath: [
+            { point: "37.5547°, 126.9707°" }, { point: "37.5663°, 126.9779°" }, { point: "37.5796°, 126.9770°" }
+          ]
+        },
+        {
+          startTime: "2026-11-14T11:00:00+09:00", endTime: "2026-11-14T14:00:00+09:00",
+          visit: { topCandidate: { placeLocation: { latLng: "37.5796°, 126.9770°" }, placeName: "경복궁 & 서촌" } }
+        },
+        {
+          startTime: "2026-11-15T12:00:00+09:00", endTime: "2026-11-15T13:30:00+09:00",
+          visit: { topCandidate: { placeLocation: { latLng: "37.5446°, 127.0560°" }, placeName: "성수동 카페거리" } }
+        },
+        {
+          startTime: "2026-11-15T13:30:00+09:00", endTime: "2026-11-15T14:15:00+09:00",
+          activity: { topCandidate: { type: "WALKING" }, distanceMeters: 2100 },
+          timelinePath: [
+            { point: "37.5446°, 127.0560°" }, { point: "37.5430°, 127.0418°" }
+          ]
+        },
+        {
+          startTime: "2026-11-15T14:15:00+09:00", endTime: "2026-11-15T17:00:00+09:00",
+          visit: { topCandidate: { placeLocation: { latLng: "37.5430°, 127.0418°" }, placeName: "서울숲 공원" } }
+        },
+        {
+          startTime: "2026-11-16T18:00:00+09:00", endTime: "2026-11-16T18:45:00+09:00",
+          activity: { topCandidate: { type: "IN_VEHICLE" }, distanceMeters: 8500 },
+          timelinePath: [
+            { point: "37.4979°, 127.0276°" }, { point: "37.5172°, 127.0473°" }, { point: "37.5125°, 127.1025°" }
+          ]
+        },
+        {
+          startTime: "2026-11-16T18:45:00+09:00", endTime: "2026-11-16T21:30:00+09:00",
+          visit: { topCandidate: { placeLocation: { latLng: "37.5125°, 127.1025°" }, placeName: "잠실 석촌호수" } }
+        }
+      ];
+      initializeSegments(sampleSegments, "서울 3일 샘플 동선", false);
+    });
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      if (!map) return;
+      const cached = await loadFromCache();
+      if (cached && cached.segments && cached.segments.length > 0) {
+        document.getElementById('cacheControlRow').style.display = 'flex';
+        initializeSegments(cached.segments, `${cached.fileName} (자동 복원됨)`, false);
+      }
+    });
+  </script>
+</body>
+</html>
