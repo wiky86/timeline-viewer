@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>사용 가이드 및 FAQ - 타임라인 멀티뷰어</title>
+  <meta name="description" content="안드로이드 구글 지도 타임라인(Timeline.json) 내보내기 방법과 여러 날짜 동선을 한 번에 겹쳐 보는 타임라인 멀티뷰어 사용법 및 자주 묻는 질문(FAQ)을 안내합니다." />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      line-height: 1.75;
+      color: #1f2937;
+      background-color: #f9fafb;
+      margin: 0;
+      padding: 40px 20px;
+    }
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 40px;
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+    h1 { font-size: 1.75rem; margin-top: 0; color: #111827; border-bottom: 2px solid #e5e7eb; padding-bottom: 12px; }
+    h2 { font-size: 1.25rem; margin-top: 32px; color: #111827; }
+    h3 { font-size: 1.05rem; margin-top: 20px; color: #1f2937; }
+    p, li { font-size: 0.96rem; color: #374151; }
+    ol, ul { padding-left: 22px; }
+    .step-box {
+      background: #f3f4f6;
+      border-left: 4px solid #2563eb;
+      padding: 16px 20px;
+      border-radius: 6px;
+      margin: 16px 0;
+    }
+    .faq-item {
+      border-bottom: 1px solid #e5e7eb;
+      padding: 16px 0;
+    }
+    .faq-item:last-of-type { border-bottom: none; }
+    .back-link {
+      display: inline-block;
+      margin-bottom: 20px;
+      color: #2563eb;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+    .back-link:hover { text-decoration: underline; }
+    footer {
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid #e5e7eb;
+      font-size: 0.88rem;
+      color: #6b7280;
+      display: flex;
+      justify-content: space-between;
+    }
+    footer a { color: #4b5563; text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <a href="/" class="back-link">← 타임라인 멀티뷰어로 돌아가기</a>
+    <h1>타임라인 멀티뷰어 사용 가이드 및 FAQ</h1>
+    <p><strong>타임라인 멀티뷰어</strong>는 구글 지도 앱에서 한 번에 하루치만 볼 수 있는 이동 경로를 개선하여, <strong>여러 날짜의 동선을 하나의 지도에 겹쳐서 시각화</strong>할 수 있는 무료 웹 도구입니다. 여행 일정 복기, 출장 동선 분석, 일상 패턴 확인에 활용할 수 있습니다.</p>
+
+    <h2>1. 안드로이드에서 Timeline.json 파일 내보내기</h2>
+    <p>구글 타임라인 정책 변경 이후 위치 기록은 클라우드가 아닌 스마트폰 기기 내부에 저장됩니다. 아래 순서대로 JSON 파일을 추출하세요.</p>
+    <div class="step-box">
+      <ol>
+        <li>안드로이드 스마트폰의 <strong>[설정]</strong> 앱을 엽니다.</li>
+        <li><strong>[위치] > [위치 서비스] > [타임라인]</strong> 메뉴로 이동합니다.</li>
+        <li>하단의 <strong>[타임라인 데이터 내보내기]</strong>를 누릅니다.</li>
+        <li>저장 위치를 선택한 뒤 <strong>[저장]</strong>을 누르면 <code>Timeline.json</code> 파일이 생성됩니다.</li>
+      </ol>
+    </div>
+    <p>생성된 <code>Timeline.json</code> 파일을 PC로 옮기거나 스마트폰 브라우저에서 바로 업로드하면 됩니다.</p>
+
+    <h2>2. 멀티뷰어 기본 사용법</h2>
+    <ol>
+      <li>메인 화면의 파일 업로드 영역에 <code>Timeline.json</code> 파일을 끌어다 놓거나 클릭해서 선택합니다.</li>
+      <li>파일이 로드되면 기록이 존재하는 날짜 목록이 표시됩니다.</li>
+      <li>지도에 함께 보고 싶은 날짜를 여러 개 체크하면 날짜별로 서로 다른 색상의 이동 경로가 지도에 그려집니다.</li>
+      <li>파일이 없다면 <strong>[샘플 데이터 체험]</strong> 버튼을 눌러 미리 기능을 테스트해 볼 수 있습니다.</li>
+    </ol>
+
+    <h2>3. 자주 묻는 질문 (FAQ)</h2>
+
+    <div class="faq-item">
+      <h3>Q. 내 위치 기록이 외부 서버에 저장되나요?</h3>
+      <p>아니요. 업로드한 <code>Timeline.json</code> 파일은 사용자의 웹 브라우저(클라이언트) 메모리 안에서만 읽고 처리됩니다. 서버로 전송되거나 데이터베이스에 저장되지 않으며, 페이지를 닫거나 새로고침하면 즉시 삭제됩니다.</p>
+    </div>
+
+    <div class="faq-item">
+      <h3>Q. 아이폰(iOS)에서 내보낸 파일도 되나요?</h3>
+      <p>아이폰 구글 지도 앱의 <strong>[프로필] > [내 타임라인] > [설정] > [타임라인 데이터 내보내기]</strong>에서 추출한 JSON 파일이 안드로이드와 동일한 표준 구조(<code>semanticSegments</code>)를 따르는 경우 정상적으로 읽을 수 있습니다.</p>
+    </div>
+
+    <div class="faq-item">
+      <h3>Q. 파일 용량이 큰데 로딩이 오래 걸리나요?</h3>
+      <p>수년 치 기록이 담긴 수십 MB 크기의 파일도 브라우저에서 몇 초 내에 파싱됩니다. 다만 한 번에 수십 개 이상의 날짜를 동시에 체크하면 지도 렌더링이 다소 느려질 수 있으므로, 3~10일 단위로 비교하시는 것을 권장합니다.</p>
+    </div>
+
+    <div class="faq-item">
+      <h3>Q. 예전 Google Takeout으로 받은 파일도 열리나요?</h3>
+      <p>구형 Takeout 형식(<code>Records.json</code> 등)은 최신 기기 내보내기 형식(<code>Timeline.json</code>)과 데이터 구조가 다릅니다. 가장 정확한 결과를 얻으려면 스마트폰 설정에서 최신 <code>Timeline.json</code>을 내보내 사용하시는 것이 좋습니다.</p>
+    </div>
+
+    <footer>
+      <span>© 2026 타임라인 멀티뷰어</span>
+      <div>
+        <a href="/">홈</a> · <a href="/privacy.html">개인정보처리방침</a>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>
