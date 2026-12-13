@@ -2,46 +2,70 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>타임라인 멀티뷰어 - 구글 지도 다중 날짜 동선 분석기</title>
-  <meta name="description" content="구글 지도 타임라인(Timeline.json) 파일을 업로드하여 여러 날의 이동 경로와 방문 장소를 카카오 지도 위에서 한눈에 겹쳐 보고 분석하는 무료 웹 도구입니다." />
-  <meta name="keywords" content="구글 지도 타임라인, 타임라인 여러날, Timeline.json 뷰어, 이동경로 겹쳐보기, 여행 동선 기록, GPX 변환" />
+  <meta name="description" content="구글 지도 타임라인(Timeline.json) 파일을 업로드하여 여러 날의 이동 경로, 연말결산 통계, 전국 정복 지도, 타임랩스 재생, 여행 일지까지 브라우저에서 안전하게 분석하는 무료 웹 도구입니다." />
+  <meta name="keywords" content="구글 지도 타임라인, 타임라인 여러날, Timeline.json 뷰어, 이동경로 겹쳐보기, 여행 동선 기록, GPX 변환, 타임라인 연말결산" />
   <meta property="og:title" content="타임라인 멀티뷰어 - 구글 지도 다중 날짜 동선 분석기" />
-  <meta property="og:description" content="서버 전송 없이 내 브라우저에서 안전하게 여러 날의 구글 타임라인 이동 경로를 한눈에 겹쳐 보세요." />
+  <meta property="og:description" content="서버 전송 없이 내 브라우저에서 안전하게 여러 날의 구글 타임라인 이동 경로, 연말결산, 정복 지도를 한눈에 확인해 보세요." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://timelineviewer.org/" />
   <meta property="og:image" content="https://timelineviewer.org/og-image.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" type="image/png" href="favicon.png" />
   <link rel="apple-touch-icon" href="favicon.png" />
-  <!-- ▼ YOUR_KAKAO_JS_KEY 자리에 발급받은 JavaScript 키를 입력하세요 ▼ -->
-  <script type="text/javascript" src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=a7ec74f23964ef752a90e8bef05c19ec"></script>
+
+  <!-- 검색엔진 소유권 인증 -->
+  <meta name="google-site-verification" content="jwWlTv2rlkOYkWDr-EYs1ZWRCJD5qTVrrjXUhbihttM" />
+  <meta name="naver-site-verification" content="88f525a1340f0e274a9f7dfe4b64b333465024ad" />
+
+  <!-- GTM & GA4 -->
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-K6NV2R85"></script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-1WZZZN3468"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-1WZZZN3468');
+  </script>
+
+  <!-- Google AdSense -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2233601652475170" crossorigin="anonymous"></script>
+
+  <!-- Kakao Maps SDK (주소 자동 변환용 services 라이브러리 포함) -->
+  <script type="text/javascript" src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=a7ec74f23964ef752a90e8bef05c19ec&libraries=services"></script>
+
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
+    html, body {
+      width: 100%;
+      height: 100%;
       font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
-      display: flex;
-      height: 100vh;
       background: #121214;
       color: #f4f4f5;
       overflow: hidden;
     }
+    body { display: flex; }
 
     /* 사이드바 레이아웃 */
     #sidebar {
-      width: 380px;
-      padding: 16px;
+      width: 390px;
+      height: 100vh;
       background: #18181b;
       border-right: 1px solid #27272a;
       display: flex;
       flex-direction: column;
-      gap: 12px;
       z-index: 1000;
-      overflow-y: auto;
       flex-shrink: 0;
     }
-    #sidebar::-webkit-scrollbar { width: 6px; }
-    #sidebar::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 3px; }
+
+    .sidebar-top {
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid #27272a;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
 
     .brand-header {
       display: flex;
@@ -49,11 +73,58 @@
       align-items: center;
     }
     .brand-title {
-      font-size: 1.15rem;
+      font-size: 1.12rem;
       font-weight: 800;
       color: #60a5fa;
       letter-spacing: -0.3px;
     }
+
+    /* 4개 메인 기능 탭 */
+    .main-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      padding: 8px 12px;
+      background: #141417;
+      border-bottom: 1px solid #27272a;
+    }
+    .main-tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: #a1a1aa;
+      padding: 7px 4px;
+      border-radius: 7px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      width: 100%;
+      transition: all 0.15s;
+    }
+    .main-tab-btn:hover { background: #202024; color: #f4f4f5; }
+    .main-tab-btn.active {
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    /* 탭 본문 스크롤 */
+    .sidebar-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .sidebar-scroll::-webkit-scrollbar { width: 6px; }
+    .sidebar-scroll::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 3px; }
+
+    .tab-pane { display: none; flex-direction: column; gap: 12px; }
+    .tab-pane.active { display: flex; }
+
     .privacy-badge {
       display: flex;
       align-items: center;
@@ -63,7 +134,7 @@
       color: #34d399;
       padding: 7px 10px;
       border-radius: 6px;
-      font-size: 0.75rem;
+      font-size: 0.73rem;
       line-height: 1.4;
     }
 
@@ -84,7 +155,7 @@
     }
     .upload-zone input[type="file"] { display: none; }
     .upload-title { font-size: 0.85rem; font-weight: 600; color: #e4e4e7; margin-bottom: 4px; }
-    .upload-sub { font-size: 0.73rem; color: #a1a1aa; }
+    .upload-sub { font-size: 0.72rem; color: #a1a1aa; }
     .upload-loading {
       display: none;
       align-items: center;
@@ -115,10 +186,10 @@
       border: none;
       background: #2563eb;
       color: #fff;
-      font-size: 0.8rem;
+      font-size: 0.79rem;
       font-weight: 600;
       cursor: pointer;
-      transition: background 0.15s;
+      transition: background 0.15s, border-color 0.15s;
       width: 100%;
     }
     button:hover { background: #1d4ed8; }
@@ -129,6 +200,11 @@
     button.accent:hover { background: #047857; }
     button.danger { background: #dc2626; }
     button.danger:hover { background: #b91c1c; }
+    button.active-toggle {
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid #10b981;
+      color: #6ee7b7;
+    }
     button.mini {
       padding: 4px 8px;
       font-size: 0.72rem;
@@ -161,7 +237,7 @@
     /* 날짜 컨트롤 */
     .date-row { display: flex; gap: 8px; margin-bottom: 8px; }
     .date-row > div { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 0.75rem; color: #a1a1aa; }
-    input[type="date"] {
+    input[type="date"], select.select-input {
       padding: 6px 8px;
       border-radius: 6px;
       border: 1px solid #3f3f46;
@@ -175,34 +251,36 @@
 
     /* 통계 그리드 */
     .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
-    .stat-box { background: #18181b; padding: 8px 10px; border-radius: 6px; border: 1px solid #27272a; }
+    .stat-box { background: #18181b; padding: 9px 10px; border-radius: 6px; border: 1px solid #27272a; }
     .stat-label { font-size: 0.7rem; color: #a1a1aa; }
-    .stat-val { font-size: 0.95rem; font-weight: 700; color: #f8fafc; margin-top: 2px; }
+    .stat-val { font-size: 0.96rem; font-weight: 800; color: #f8fafc; margin-top: 2px; }
+    .stat-sub { font-size: 0.69rem; color: #34d399; margin-top: 2px; }
 
-    /* 경로/방문지 개별 표시 토글 바 */
+    /* 경로/방문지/히트맵 토글 바 */
     .layer-toggle-bar {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 12px;
-      padding: 6px 8px;
+      gap: 10px;
+      padding: 7px 8px;
       margin-bottom: 8px;
       background: #18181b;
       border: 1px solid #27272a;
       border-radius: 6px;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       color: #d4d4d8;
     }
     .layer-toggle-bar label {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       cursor: pointer;
       user-select: none;
     }
 
     /* 날짜별 체크박스 리스트 */
     #dateLegendList {
-      max-height: 170px;
+      max-height: 180px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -217,14 +295,14 @@
       border-radius: 5px;
       cursor: pointer;
       user-select: none;
-      font-size: 0.78rem;
+      font-size: 0.77rem;
       transition: background 0.15s;
     }
     .legend-item:hover { background: #272732; }
     .legend-left { display: flex; align-items: center; gap: 7px; }
     .color-dot {
-      width: 12px;
-      height: 12px;
+      width: 11px;
+      height: 11px;
       border-radius: 50%;
       display: inline-block;
       flex-shrink: 0;
@@ -238,7 +316,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 5px 6px;
+      padding: 6px;
       border-bottom: 1px solid #27272a;
       cursor: pointer;
       font-size: 0.76rem;
@@ -246,37 +324,177 @@
     .top-place-item:last-child { border-bottom: none; }
     .top-place-item:hover { background: #27272a; border-radius: 4px; }
 
-    /* 광고 슬롯 */
-    .ad-slot-sidebar {
-      min-height: 100px;
-      background: #141417;
-      border: 1px dashed #3f3f46;
-      border-radius: 8px;
+    /* 시간대 바 차트 & 정복 게이지 */
+    .bar-row {
       display: flex;
-      flex-direction: column;
       align-items: center;
-      justify-content: center;
-      color: #71717a;
-      font-size: 0.72rem;
-      padding: 10px;
-      text-align: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 0.74rem;
     }
-    .ad-floating {
-      position: fixed;
-      bottom: 16px;
-      right: 16px;
-      width: 320px;
-      height: 60px;
-      background: rgba(24, 24, 27, 0.92);
+    .bar-label { width: 62px; color: #a1a1aa; }
+    .bar-track {
+      flex: 1;
+      height: 8px;
+      background: #18181b;
+      border: 1px solid #27272a;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #3b82f6, #10b981);
+      border-radius: 99px;
+      transition: width 0.3s ease;
+    }
+    .bar-pct { width: 34px; text-align: right; color: #e4e4e7; font-weight: 600; }
+
+    /* 정복 칩 & 칭호 배지 */
+    .region-grid { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .region-chip {
+      font-size: 0.71rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: #18181b;
+      color: #71717a;
+      border: 1px solid #27272a;
+    }
+    .region-chip.conquered {
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.55);
+      font-weight: 700;
+    }
+    .badge-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .badge-item {
+      padding: 8px;
+      border-radius: 7px;
+      background: #18181b;
+      border: 1px solid #27272a;
+      opacity: 0.42;
+      font-size: 0.71rem;
+      color: #a1a1aa;
+    }
+    .badge-item.unlocked {
+      opacity: 1;
+      background: rgba(37, 99, 235, 0.16);
+      border-color: rgba(96, 165, 250, 0.55);
+      color: #e4e4e7;
+    }
+    .badge-name { font-weight: 700; font-size: 0.78rem; color: #ffffff; margin-bottom: 2px; }
+
+    /* 여행 일지 출력 */
+    .journal-output {
+      width: 100%;
+      min-height: 230px;
+      background: #121214;
+      color: #e4e4e7;
       border: 1px solid #3f3f46;
       border-radius: 8px;
-      z-index: 999;
+      padding: 10px;
+      font-size: 0.76rem;
+      line-height: 1.6;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      resize: vertical;
+    }
+
+    .empty-hint {
+      text-align: center;
+      padding: 28px 12px;
+      color: #a1a1aa;
+      font-size: 0.8rem;
+      line-height: 1.6;
+      background: #202024;
+      border: 1px dashed #3f3f46;
+      border-radius: 8px;
+    }
+
+    /* 하단 고정 푸터 (사이드바 내부) */
+    .sidebar-bottom {
+      padding: 10px 14px;
+      border-top: 1px solid #27272a;
+      background: #141417;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.72rem;
+      color: #71717a;
+    }
+    .sidebar-bottom-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .sidebar-bottom a {
+      color: #93c5fd;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .sidebar-bottom a:hover { text-decoration: underline; }
+
+    /* 지도 영역 */
+    #map-container {
+      flex: 1;
+      position: relative;
+      height: 100vh;
+      width: 100%;
+      min-width: 0;
+    }
+    #map { width: 100%; height: 100%; background: #e5e7eb; }
+
+    /* 타임랩스 재생 HUD (지도 하단 플로팅) */
+    #replayHud {
+      position: absolute;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 950;
+      background: rgba(24, 24, 27, 0.94);
+      backdrop-filter: blur(10px);
+      border: 1px solid #3f3f46;
+      border-radius: 12px;
+      padding: 10px 14px;
+      width: min(440px, 92%);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+      display: none;
+    }
+    #replayHud.visible { display: block; }
+    .replay-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      margin-bottom: 6px;
+    }
+    .replay-clock {
+      font-weight: 700;
+      color: #60a5fa;
+      font-variant-numeric: tabular-nums;
+    }
+    .replay-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .replay-controls input[type="range"] { flex: 1; accent-color: #3b82f6; }
+
+    /* 하단 플로팅 광고 */
+    .ad-floating {
+      position: absolute;
+      bottom: 14px;
+      right: 14px;
+      width: min(320px, 92%);
+      height: 54px;
+      background: rgba(24, 24, 27, 0.9);
+      border: 1px solid #3f3f46;
+      border-radius: 8px;
+      z-index: 900;
       display: flex;
       align-items: center;
       justify-content: center;
       color: #a1a1aa;
-      font-size: 0.75rem;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+      font-size: 0.74rem;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
     }
     .ad-close {
       position: absolute;
@@ -291,24 +509,7 @@
       cursor: pointer;
     }
 
-    /* 푸터 링크 */
-    .sidebar-footer {
-      margin-top: auto;
-      padding-top: 8px;
-      border-top: 1px solid #27272a;
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.72rem;
-      color: #71717a;
-    }
-    .sidebar-footer a { color: #93c5fd; text-decoration: none; cursor: pointer; }
-    .sidebar-footer a:hover { text-decoration: underline; }
-
-    /* 지도 영역 */
-    #map-container { flex: 1; position: relative; height: 100%; }
-    #map { width: 100%; height: 100%; background: #e5e7eb; }
-
-    /* 카카오 지도 커스텀 방문지 마커 & 팝업 */
+    /* 카카오 지도 커스텀 마커 & 팝업 */
     .kakao-visit-dot {
       width: 14px;
       height: 14px;
@@ -327,7 +528,7 @@
       padding: 10px 12px;
       font-size: 0.78rem;
       line-height: 1.5;
-      min-width: 185px;
+      min-width: 190px;
       box-shadow: 0 6px 18px rgba(0,0,0,0.45);
       position: relative;
       transform: translateY(-12px);
@@ -367,9 +568,9 @@
       z-index: 1100;
       width: auto;
       padding: 8px 12px;
-      background: #18181b;
+      background: rgba(24, 24, 27, 0.94);
       border: 1px solid #3f3f46;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+      box-shadow: 0 2px 10px rgba(0,0,0,0.5);
     }
 
     /* 모달 공통 */
@@ -377,7 +578,7 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.72);
+      background: rgba(0, 0, 0, 0.75);
       z-index: 2000;
       align-items: center;
       justify-content: center;
@@ -388,11 +589,11 @@
       background: #18181b;
       border: 1px solid #3f3f46;
       border-radius: 12px;
-      max-width: 640px;
+      max-width: 620px;
       width: 100%;
-      max-height: 85vh;
+      max-height: 86vh;
       overflow-y: auto;
-      padding: 22px;
+      padding: 20px;
       color: #e4e4e7;
       font-size: 0.85rem;
       line-height: 1.65;
@@ -403,9 +604,9 @@
       align-items: center;
       border-bottom: 1px solid #27272a;
       padding-bottom: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
-    .modal-header h2 { font-size: 1.05rem; color: #60a5fa; }
+    .modal-header h2 { font-size: 1.02rem; color: #60a5fa; }
     .modal-close { width: auto; background: #27272a; padding: 4px 10px; }
     .guide-step {
       background: #202024;
@@ -418,143 +619,299 @@
     .tab-btn { background: #27272a; color: #a1a1aa; }
     .tab-btn.active { background: #2563eb; color: #fff; }
 
+    /* 토스트 */
+    #toast {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 2500;
+      background: #10b981;
+      color: #052e16;
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 9px 14px;
+      border-radius: 8px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+    }
+    #toast.show { opacity: 1; }
+
     @media (max-width: 768px) {
       #sidebar {
         position: fixed;
         left: 0;
         top: 0;
         bottom: 0;
-        width: 320px;
+        width: 330px;
+        max-width: 88vw;
         transform: translateX(0);
         transition: transform 0.25s ease;
       }
       #sidebar.collapsed { transform: translateX(-100%); }
       #mobileToggleBtn { display: block; }
+      #map-container { position: fixed; inset: 0; width: 100vw; height: 100vh; }
+      .ad-floating { left: 50%; right: auto; transform: translateX(-50%); }
     }
   </style>
-  <meta name="google-site-verification" content="jwWlTv2rlkOYkWDr-EYs1ZWRCJD5qTVrrjXUhbihttM" />
-  <meta name="naver-site-verification" content="88f525a1340f0e274a9f7dfe4b64b333465024ad" />
-  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-K6NV2R85"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-  </script>
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2233601652475170"
-     crossorigin="anonymous"></script>
 </head>
 <body>
 
   <button id="mobileToggleBtn">☰ 메뉴 열기/닫기</button>
 
   <aside id="sidebar">
-    <div class="brand-header">
-      <span class="brand-title">🗺️ 타임라인 멀티뷰어</span>
-      <button class="mini" id="mapTypeToggleBtn">위성(스카이뷰)</button>
-    </div>
-
-    <div class="privacy-badge">
-      <span>🔒</span>
-      <span><b>100% 브라우저 로컬 처리:</b> 위치 파일은 서버로 전송되지 않으며 내 기기에서만 안전하게 분석됩니다.</span>
-    </div>
-
-    <!-- 업로드 및 로딩 스피너 -->
-    <div class="upload-zone" id="dropZone">
-      <div class="upload-default">
-        <div class="upload-title">📁 Timeline.json 클릭 또는 드래그</div>
-        <div class="upload-sub" id="fileStatusText">스마트폰에서 내보낸 JSON 파일을 올려주세요</div>
+    <!-- 상단 헤더 -->
+    <div class="sidebar-top">
+      <div class="brand-header">
+        <span class="brand-title">🗺️ 타임라인 멀티뷰어</span>
+        <button class="mini" id="mapTypeToggleBtn">위성(스카이뷰)</button>
       </div>
-      <div class="upload-loading">
-        <span class="spinner"></span>
-        <span>타임라인 데이터 분석 중...</span>
+      <div class="privacy-badge">
+        <span>🔒</span>
+        <span><b>100% 브라우저 로컬 처리:</b> 위치 파일은 서버로 전송되지 않으며 내 기기에서만 분석됩니다.</span>
       </div>
-      <input type="file" id="fileInput" accept=".json" />
     </div>
 
-    <div class="btn-row">
-      <button class="accent" id="sampleBtn">✨ 샘플 데이터 체험</button>
-      <button class="secondary" id="openGuideBtn">📥 파일 추출 방법</button>
+    <!-- 4개 메인 기능 탭 -->
+    <div class="main-tabs">
+      <button class="main-tab-btn active" data-tab="tab-map" onclick="switchMainTab('tab-map')"><span>🗺️</span>동선</button>
+      <button class="main-tab-btn" data-tab="tab-wrapped" onclick="switchMainTab('tab-wrapped')"><span>🏆</span>결산</button>
+      <button class="main-tab-btn" data-tab="tab-conquest" onclick="switchMainTab('tab-conquest')"><span>🚩</span>정복</button>
+      <button class="main-tab-btn" data-tab="tab-journal" onclick="switchMainTab('tab-journal')"><span>📝</span>일지</button>
     </div>
 
-    <div class="btn-row" id="cacheControlRow" style="display:none;">
-      <button class="danger mini" id="clearCacheBtn" style="width:100%;">🗑️ 브라우저에 저장된 타임라인 데이터 즉시 삭제</button>
-    </div>
+    <!-- 스크롤 본문 -->
+    <div class="sidebar-scroll">
 
-    <!-- 날짜 범위 선택 및 내보내기 패널 -->
-    <div class="panel">
-      <div class="panel-header">
-        <span>조회 기간 설정</span>
-        <div style="display:flex; gap:4px;">
-          <button class="mini" id="exportGpxBtn" disabled title="선택된 날짜 경로를 GPX 파일로 저장">GPX 다운로드</button>
+      <!-- ==================== 탭 1: 동선 (멀티뷰어 + 히트맵 + 타임랩스) ==================== -->
+      <div id="tab-map" class="tab-pane active">
+        <div class="upload-zone" id="dropZone">
+          <div class="upload-default">
+            <div class="upload-title">📁 Timeline.json 클릭 또는 드래그</div>
+            <div class="upload-sub" id="fileStatusText">스마트폰에서 내보낸 JSON 파일을 올려주세요</div>
+          </div>
+          <div class="upload-loading">
+            <span class="spinner"></span>
+            <span>타임라인 데이터 분석 중...</span>
+          </div>
+          <input type="file" id="fileInput" accept=".json" />
+        </div>
+
+        <div class="btn-row">
+          <button class="accent" id="sampleBtn">✨ 샘플 데이터 체험</button>
+          <button class="secondary" id="openGuideBtn">📥 파일 추출 방법</button>
+        </div>
+
+        <div class="btn-row" id="cacheControlRow" style="display:none;">
+          <button class="danger mini" id="clearCacheBtn" style="width:100%;">🗑️ 브라우저에 저장된 타임라인 데이터 즉시 삭제</button>
+        </div>
+
+        <!-- 조회 기간 설정 -->
+        <div class="panel">
+          <div class="panel-header">
+            <span>조회 기간 설정</span>
+            <div style="display:flex; gap:4px;">
+              <button class="mini" id="openReplayBtn" disabled onclick="toggleReplayHud()">▶ 타임랩스</button>
+              <button class="mini" id="exportGpxBtn" disabled title="선택된 날짜 경로를 GPX 파일로 저장">GPX</button>
+            </div>
+          </div>
+          <div class="date-row">
+            <div>
+              <label for="startDate">시작일</label>
+              <input type="date" id="startDate" disabled />
+            </div>
+            <div>
+              <label for="endDate">종료일</label>
+              <input type="date" id="endDate" disabled />
+            </div>
+          </div>
+          <div class="preset-row">
+            <button class="secondary" data-days="7" disabled>최근 7일</button>
+            <button class="secondary" data-days="30" disabled>최근 30일</button>
+            <button class="secondary" data-days="all" disabled>전체 기간</button>
+          </div>
+          <button id="renderBtn" disabled>선택 기간 지도 적용</button>
+        </div>
+
+        <!-- 기간 이동 요약 -->
+        <div class="panel">
+          <div class="panel-header"><span>기간 이동 요약</span></div>
+          <div id="statsContent" style="color:#a1a1aa; font-size:0.76rem;">
+            데이터를 불러오면 총 이동 거리와 방문 통계가 표시됩니다.
+          </div>
+        </div>
+
+        <!-- 날짜별 ON/OFF 및 레이어 토글 -->
+        <div class="panel" id="legendPanel" style="display:none;">
+          <div class="panel-header">
+            <span>날짜별 동선 ON/OFF</span>
+            <div style="display:flex; gap:4px;">
+              <button class="mini" id="selectAllBtn">전체 선택</button>
+              <button class="mini" id="deselectAllBtn">전체 해제</button>
+            </div>
+          </div>
+          <div class="layer-toggle-bar">
+            <label><input type="checkbox" id="togglePaths" checked /> 경로(선)</label>
+            <label><input type="checkbox" id="toggleVisits" checked /> 방문지(점)</label>
+            <label><input type="checkbox" id="toggleHeatmap" /> 🔥 히트맵</label>
+          </div>
+          <div id="dateLegendList"></div>
+        </div>
+
+        <!-- 최장 체류 장소 TOP 5 -->
+        <div class="panel" id="topPlacesPanel" style="display:none;">
+          <div class="panel-header"><span>최장 체류 지점 TOP 5 (클릭 시 이동)</span></div>
+          <div id="topPlacesList"></div>
         </div>
       </div>
-      <div class="date-row">
-        <div>
-          <label for="startDate">시작일</label>
-          <input type="date" id="startDate" disabled />
+
+      <!-- ==================== 탭 2: 타임라인 연말결산 (Wrapped) ==================== -->
+      <div id="tab-wrapped" class="tab-pane">
+        <div id="wrappedEmpty" class="empty-hint">
+          먼저 <b>[동선]</b> 탭에서 <code>Timeline.json</code>을 올리거나<br/><b>[✨ 샘플 데이터 체험]</b>을 눌러보세요.
         </div>
-        <div>
-          <label for="endDate">종료일</label>
-          <input type="date" id="endDate" disabled />
+        <div id="wrappedContent" style="display:none; flex-direction:column; gap:12px;">
+          <div class="stat-grid" style="margin-bottom:0;">
+            <div class="stat-box">
+              <div class="stat-label">전체 누적 이동 거리</div>
+              <div class="stat-val" id="wTotalDist">0 km</div>
+              <div class="stat-sub" id="wDistCompare">-</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">기록된 활동일</div>
+              <div class="stat-val" id="wActiveDays">0일</div>
+              <div class="stat-sub" id="wVisitCount">방문 0회</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">최장 이동일</div>
+              <div class="stat-val" id="wMaxDayDist">0 km</div>
+              <div class="stat-sub" id="wMaxDayDate">-</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">나의 활동 유형</div>
+              <div class="stat-val" id="wChronotype" style="font-size:0.86rem;">-</div>
+              <div class="stat-sub" id="wPeakHour">-</div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header"><span>⏰ 시간대별 활동 분포</span></div>
+            <div id="timeBars"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <span>📍 자주 찾은 장소 TOP 5</span>
+              <label style="font-weight:400; font-size:0.72rem; color:#d4d4d8; cursor:pointer;">
+                <input type="checkbox" id="excludeHomeToggle" onchange="renderWrapped()" /> 1~2위 제외
+              </label>
+            </div>
+            <div id="wrappedTopList" style="font-size:0.76rem; line-height:1.8;"></div>
+          </div>
+
+          <button onclick="generateWrappedCard()" style="padding:11px;">
+            📸 인스타·블로그용 결산 카드 생성 (PNG)
+          </button>
         </div>
       </div>
-      <div class="preset-row">
-        <button class="secondary" data-days="7" disabled>최근 7일</button>
-        <button class="secondary" data-days="30" disabled>최근 30일</button>
-        <button class="secondary" data-days="all" disabled>전체 기간</button>
-      </div>
-      <button id="renderBtn" disabled>선택 기간 지도 적용</button>
-    </div>
 
-    <!-- 통계 요약 패널 -->
-    <div class="panel">
-      <div class="panel-header"><span>기간 이동 요약</span></div>
-      <div id="statsContent" style="color:#a1a1aa; font-size:0.76rem;">
-        데이터를 불러오면 총 이동 거리와 방문 통계가 표시됩니다.
-      </div>
-    </div>
+      <!-- ==================== 탭 3: 내 발자국 정복 지도 (땅따먹기 + 칭호) ==================== -->
+      <div id="tab-conquest" class="tab-pane">
+        <div id="conquestEmpty" class="empty-hint">
+          데이터를 불러오면 내가 방문한<br/><b>전국 17개 시·도</b>와 <b>서울 25개 구</b> 정복률을 계산해 드립니다.
+        </div>
+        <div id="conquestContent" style="display:none; flex-direction:column; gap:12px;">
+          <button class="secondary" id="conquestLayerBtn" onclick="toggleConquestLayer()">
+            🚩 지도에 정복 영역 표시: OFF
+          </button>
 
-    <!-- 날짜별 체크박스 필터 및 레이어 토글 -->
-    <div class="panel" id="legendPanel" style="display:none;">
-      <div class="panel-header">
-        <span>날짜별 동선 ON/OFF</span>
-        <div style="display:flex; gap:4px;">
-          <button class="mini" id="selectAllBtn">전체 선택</button>
-          <button class="mini" id="deselectAllBtn">전체 해제</button>
+          <div class="panel">
+            <div class="panel-header">
+              <span>🇰🇷 전국 17개 시·도 정복률</span>
+              <span id="krRateText" style="color:#34d399;">0%</span>
+            </div>
+            <div class="bar-track"><div id="krRateBar" class="bar-fill" style="width:0%"></div></div>
+            <div id="krRegionGrid" class="region-grid"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <span>🏙️ 서울 25개 자치구 정복률</span>
+              <span id="seoulRateText" style="color:#34d399;">0%</span>
+            </div>
+            <div class="bar-track"><div id="seoulRateBar" class="bar-fill" style="width:0%"></div></div>
+            <div id="seoulRegionGrid" class="region-grid"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header"><span>🏅 획득한 칭호 배지</span></div>
+            <div id="badgeList" class="badge-list"></div>
+          </div>
         </div>
       </div>
-      <div class="layer-toggle-bar">
-        <label><input type="checkbox" id="togglePaths" checked /> 경로(선) 표시</label>
-        <label><input type="checkbox" id="toggleVisits" checked /> 방문지(점) 표시</label>
+
+      <!-- ==================== 탭 4: 블로그·여행 일지 타임테이블 ==================== -->
+      <div id="tab-journal" class="tab-pane">
+        <div id="journalEmpty" class="empty-hint">
+          데이터를 불러오면 날짜별 방문 일지를<br/>블로그·노션용 타임테이블로 자동 정리해 드립니다.
+        </div>
+        <div id="journalContent" style="display:none; flex-direction:column; gap:10px;">
+          <div class="panel">
+            <div class="panel-header"><span>📅 정리할 날짜 선택</span></div>
+            <select id="journalDateSelect" class="select-input" onchange="renderJournal()"></select>
+            <div class="btn-row" style="margin-top:8px;">
+              <button class="secondary active-toggle" id="fmtBlogBtn" onclick="setJournalFormat('blog')">블로그 텍스트</button>
+              <button class="secondary" id="fmtMdBtn" onclick="setJournalFormat('markdown')">마크다운 표</button>
+            </div>
+            <div class="btn-row" style="margin-top:6px;">
+              <button class="secondary" id="geocodeBtn" onclick="fillAddressesWithKakao()">📍 카카오 주소 자동 채우기</button>
+            </div>
+          </div>
+
+          <textarea id="journalOutput" class="journal-output" readonly></textarea>
+
+          <button class="accent" onclick="copyJournal()" style="padding:10px;">
+            📋 일지 원클릭 복사
+          </button>
+        </div>
       </div>
-      <div id="dateLegendList"></div>
+
     </div>
 
-    <!-- 최장 체류 장소 TOP 5 -->
-    <div class="panel" id="topPlacesPanel" style="display:none;">
-      <div class="panel-header"><span>최장 체류 지점 TOP 5 (클릭 시 이동)</span></div>
-      <div id="topPlacesList"></div>
-    </div>
-
-    <!-- 사이드바 광고 슬롯 -->
-    <div class="ad-slot-sidebar">
-      <span>ADVERTISEMENT</span>
-      <span style="margin-top:4px; color:#52525b;">Google AdSense (300x250 / 반응형 슬롯 영역)</span>
-    </div>
-
-    <!-- 하단 정보 및 정책 링크 -->
-    <div class="sidebar-footer">
-      <a id="openAboutBtn">서비스 소개 · FAQ · 개인정보처리방침</a>
-      <span>v2.0 (Kakao)</span>
-    </div>
-    <div style="margin-top: 20px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.1); text-align: center;">
-      <a href="/guide.html" style="font-size:12px; color:#9ca3af; text-decoration:none; margin-right:12px;">사용 가이드 · FAQ</a>
-      <a href="/privacy.html" style="font-size:12px; color:#9ca3af; text-decoration:none;">개인정보처리방침</a>
+    <!-- 하단 고정 링크 -->
+    <div class="sidebar-bottom">
+      <div class="sidebar-bottom-row">
+        <a id="openAboutBtn">서비스 안내 · FAQ</a>
+        <span>v3.0 (Kakao)</span>
+      </div>
+      <div style="text-align:center; padding-top:4px; border-top:1px solid #27272a;">
+        <a href="/guide.html" style="margin-right:14px; color:#a1a1aa;">사용 가이드 · FAQ</a>
+        <a href="/privacy.html" style="color:#a1a1aa;">개인정보처리방침</a>
+      </div>
     </div>
   </aside>
 
+  <!-- 메인 지도 영역 -->
   <main id="map-container">
     <div id="map"></div>
+
+    <!-- 동선 타임랩스 재생 HUD -->
+    <div id="replayHud">
+      <div class="replay-top">
+        <span>🎬 동선 타임랩스 재생기</span>
+        <span class="replay-clock" id="replayClock">0000-00-00 00:00</span>
+      </div>
+      <div class="replay-controls">
+        <button class="mini" id="replayPlayBtn" onclick="toggleReplayPlay()">▶</button>
+        <button class="mini" onclick="resetReplay()">↺</button>
+        <input type="range" id="replaySlider" min="0" max="100" value="0" oninput="seekReplay(this.value)" />
+        <button class="mini" id="replaySpeedBtn" onclick="cycleReplaySpeed()">5x</button>
+        <button class="mini" onclick="toggleReplayHud(false)">✕</button>
+      </div>
+    </div>
+
+    <!-- 하단 플로팅 배너 -->
     <div class="ad-floating" id="floatingAd">
       <button class="ad-close" onclick="document.getElementById('floatingAd').style.display='none'">✕</button>
       <span>AdSense 하단 배너 영역 (320x50)</span>
@@ -578,8 +935,8 @@
       <div id="guideAndroid">
         <div class="guide-step"><b>1단계:</b> 스마트폰 기본 <b>[설정]</b> 앱을 열고 <b>[위치]</b> 메뉴로 들어갑니다.</div>
         <div class="guide-step"><b>2단계:</b> <b>[위치 서비스]</b> &gt; <b>[타임라인]</b>(또는 Google 위치 기록)을 선택합니다.</div>
-        <div class="guide-step"><b>3단계:</b> 화면 하단의 <b>[타임라인 데이터 내보내기]</b>를 누르고 기기 내 폴더에 <code>Timeline.json</code>(또는 <code>타임라인.json</code>) 파일을 저장합니다.</div>
-        <div class="guide-step"><b>4단계:</b> 저장된 파일을 PC로 옮기거나 스마트폰 브라우저에서 바로 이 페이지에 업로드하면 즉시 분석됩니다.</div>
+        <div class="guide-step"><b>3단계:</b> 화면 하단의 <b>[타임라인 데이터 내보내기]</b>를 누르고 기기 내 폴더에 <code>Timeline.json</code> 파일을 저장합니다.</div>
+        <div class="guide-step"><b>4단계:</b> 저장된 파일을 PC로 옮기거나 스마트폰 브라우저에서 바로 업로드하면 즉시 분석됩니다.</div>
       </div>
       <div id="guideIos" style="display:none;">
         <div class="guide-step"><b>1단계:</b> 아이폰에서 <b>[구글 지도(Google Maps)]</b> 앱을 실행합니다.</div>
@@ -598,43 +955,105 @@
       </div>
       <h3 style="color:#93c5fd; margin-bottom:6px;">1. 서비스 소개</h3>
       <p style="margin-bottom:14px;">
-        <b>타임라인 멀티뷰어(Timeline Multi-Viewer)</b>는 구글 지도 앱의 기본 타임라인 기능에서 지원하지 않는 <b>'다중 날짜(여러 날) 이동 경로 겹쳐 보기'</b>를 해결하기 위해 제작된 무료 웹 도구입니다.
+        <b>타임라인 멀티뷰어(Timeline Multi-Viewer)</b>는 구글 지도 타임라인의 다중 날짜 이동 경로 겹쳐 보기, 연말결산 통계 카드, 전국 땅따먹기 정복 지도, 타임랩스 재생, 여행 일지 생성을 무료로 제공하는 웹 도구입니다.
       </p>
       <h3 style="color:#93c5fd; margin-bottom:6px;">2. 자주 묻는 질문 (FAQ)</h3>
       <div class="guide-step">
         <b>Q. 내 위치 기록 파일이 외부 서버로 유출되지 않나요?</b><br>
-        A. 절대 전송되지 않습니다. HTML5 <code>FileReader</code> API와 브라우저 내부 <code>IndexedDB</code>만을 사용하여 오직 사용자의 기기 안에서만 파일을 읽고 지도에 렌더링합니다.
+        A. 전송되지 않습니다. HTML5 <code>FileReader</code> API와 브라우저 내부 <code>IndexedDB</code>만을 사용하여 오직 사용자의 기기 안에서만 처리됩니다.
       </div>
       <div class="guide-step">
         <b>Q. 다른 지도 앱이나 운동 앱으로 경로를 옮길 수 있나요?</b><br>
-        A. 네, 조회 기간 설정 패널 우측 상단의 <b>[GPX 다운로드]</b> 버튼을 누르면 선택한 날짜들의 이동 경로가 표준 <code>.gpx</code> 파일로 변환됩니다.
+        A. 네, 조회 기간 설정 패널 우측 상단의 <b>[GPX]</b> 버튼을 누르면 선택한 날짜들의 이동 경로가 표준 <code>.gpx</code> 파일로 변환됩니다.
       </div>
-      <h3 style="color:#93c5fd; margin-bottom:6px;">3. 개인정보처리방침 (Privacy Policy)</h3>
+      <h3 style="color:#93c5fd; margin-bottom:6px;">3. 개인정보처리방침</h3>
       <p style="font-size:0.78rem; color:#a1a1aa;">
-        1) 본 서비스는 회원가입이나 로그인을 요구하지 않으며, 업로드하는 위치 기록 파일을 원격 서버로 전송·수집하지 않습니다.<br>
-        2) 업로드된 데이터는 사용자 편의를 위해 브라우저 내부 <code>IndexedDB</code>에 임시 캐싱될 수 있으며, [저장된 데이터 삭제] 버튼으로 즉시 파기할 수 있습니다.<br>
-        3) 무료 운영을 위해 Google AdSense 등 제3자 광고가 게재될 수 있으며, 이 과정에서 브라우저 쿠키가 사용될 수 있습니다.
+        본 서비스는 회원가입을 요구하지 않으며 위치 파일을 서버로 전송·수집하지 않습니다. 자세한 내용은 <a href="/privacy.html" style="color:#60a5fa;">개인정보처리방침 전문</a>을 확인해 주세요.
       </p>
     </div>
   </div>
 
+  <!-- 모달 3: 결산 공유 카드 미리보기 -->
+  <div class="modal-backdrop" id="cardModal" onclick="if(event.target===this) closeModal('cardModal')">
+    <div class="modal-box" style="max-width:420px; text-align:center;">
+      <div class="modal-header">
+        <h2>📸 나의 타임라인 결산 카드</h2>
+        <button class="modal-close" onclick="closeModal('cardModal')">닫기 ✕</button>
+      </div>
+      <img id="cardPreviewImg" alt="타임라인 결산 카드" style="width:100%; max-height:60vh; object-fit:contain; border-radius:8px; border:1px solid #27272a;" />
+      <div class="btn-row" style="margin-top:12px;">
+        <button onclick="downloadWrappedCard()">💾 PNG 이미지 저장</button>
+        <button class="secondary" onclick="closeModal('cardModal')">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast">완료되었습니다!</div>
+
   <script>
-    // ==========================================
-    // 1. 카카오 지도 초기화
-    // ==========================================
+    // =========================================================================
+    // 1. 지역 기준 데이터 (전국 17개 시·도 + 서울 25개 자치구)
+    // =========================================================================
+    const KR_PROVINCES = [
+      { name: '서울', lat: 37.5665, lng: 126.9780, r: 16 },
+      { name: '인천', lat: 37.4563, lng: 126.7052, r: 22 },
+      { name: '경기', lat: 37.4138, lng: 127.5183, r: 48 },
+      { name: '강원', lat: 37.8228, lng: 128.1555, r: 65 },
+      { name: '충북', lat: 36.6357, lng: 127.4912, r: 45 },
+      { name: '충남', lat: 36.5184, lng: 126.8000, r: 50 },
+      { name: '대전', lat: 36.3504, lng: 127.3845, r: 14 },
+      { name: '세종', lat: 36.4800, lng: 127.2890, r: 12 },
+      { name: '전북', lat: 35.7175, lng: 127.1530, r: 48 },
+      { name: '전남', lat: 34.8679, lng: 126.9910, r: 60 },
+      { name: '광주', lat: 35.1595, lng: 126.8526, r: 14 },
+      { name: '경북', lat: 36.4919, lng: 128.8889, r: 65 },
+      { name: '대구', lat: 35.8714, lng: 128.6014, r: 16 },
+      { name: '경남', lat: 35.4606, lng: 128.2132, r: 55 },
+      { name: '울산', lat: 35.5384, lng: 129.3114, r: 18 },
+      { name: '부산', lat: 35.1796, lng: 129.0756, r: 18 },
+      { name: '제주', lat: 33.3890, lng: 126.5312, r: 42 }
+    ];
+
+    const SEOUL_GU = [
+      { name: '강남구', lat: 37.5172, lng: 127.0473 }, { name: '강동구', lat: 37.5301, lng: 127.1238 },
+      { name: '강북구', lat: 37.6396, lng: 127.0257 }, { name: '강서구', lat: 37.5509, lng: 126.8495 },
+      { name: '관악구', lat: 37.4784, lng: 126.9516 }, { name: '광진구', lat: 37.5385, lng: 127.0823 },
+      { name: '구로구', lat: 37.4954, lng: 126.8874 }, { name: '금천구', lat: 37.4569, lng: 126.8955 },
+      { name: '노원구', lat: 37.6542, lng: 127.0568 }, { name: '도봉구', lat: 37.6688, lng: 127.0471 },
+      { name: '동대문구', lat: 37.5744, lng: 127.0396 }, { name: '동작구', lat: 37.5124, lng: 126.9393 },
+      { name: '마포구', lat: 37.5663, lng: 126.9016 }, { name: '서대문구', lat: 37.5791, lng: 126.9368 },
+      { name: '서초구', lat: 37.4837, lng: 127.0324 }, { name: '성동구', lat: 37.5633, lng: 127.0371 },
+      { name: '성북구', lat: 37.5894, lng: 127.0167 }, { name: '송파구', lat: 37.5145, lng: 127.1059 },
+      { name: '양천구', lat: 37.5169, lng: 126.8664 }, { name: '영등포구', lat: 37.5264, lng: 126.8962 },
+      { name: '용산구', lat: 37.5326, lng: 126.9905 }, { name: '은평구', lat: 37.6027, lng: 126.9291 },
+      { name: '종로구', lat: 37.5730, lng: 126.9794 }, { name: '중구', lat: 37.5641, lng: 126.9979 },
+      { name: '중랑구', lat: 37.6066, lng: 127.0927 }
+    ];
+
+    const dayColors = [
+      '#2563eb', '#e11d48', '#16a34a', '#9333ea', '#ea580c',
+      '#0891b2', '#db2777', '#ca8a04', '#4f46e5', '#059669'
+    ];
+
+    const activityLabelMap = {
+      WALKING: '도보', RUNNING: '달리기', CYCLING: '자전거',
+      IN_VEHICLE: '차량/버스', IN_PASSENGER_VEHICLE: '승용차',
+      IN_SUBWAY: '지하철', IN_TRAIN: '기차', IN_BUS: '버스',
+      FLYING: '항공', STILL: '정지', UNKNOWN_ACTIVITY_TYPE: '이동'
+    };
+
+    // =========================================================================
+    // 2. 카카오 지도 초기화 & 공통 UI
+    // =========================================================================
     let map = null;
+    let geocoder = null;
     let activePopup = null;
     let isSkyview = false;
 
     if (typeof kakao === 'undefined' || !kakao.maps) {
       document.getElementById('map').innerHTML = `
         <div style="display:flex;align-items:center;justify-content:center;height:100%;background:#18181b;color:#f87171;padding:24px;text-align:center;line-height:1.6;">
-          <div>
-            <h3>카카오 지도를 불러오지 못했습니다.</h3><br>
-            1) 코드 상단의 <b>YOUR_KAKAO_JS_KEY</b>를 발급받은 JavaScript 키로 교체했는지 확인해 주세요.<br>
-            2) 로컬 파일(file://)이 아닌 <b>VS Code Live Server(http://127.0.0.1:5500)</b> 또는 <b>배포 도메인(https://)</b>에서 열고,<br>
-            카카오 디벨로퍼스 [플랫폼 &gt; Web]에 해당 주소를 등록했는지 확인해 주세요.
-          </div>
+          <div><h3>카카오 지도를 불러오지 못했습니다.</h3><br>배포 도메인이 카카오 디벨로퍼스에 등록되어 있는지 확인해 주세요.</div>
         </div>`;
     } else {
       map = new kakao.maps.Map(document.getElementById('map'), {
@@ -643,6 +1062,9 @@
       });
       map.addControl(new kakao.maps.ZoomControl(), kakao.maps.ControlPosition.TOPRIGHT);
       kakao.maps.event.addListener(map, 'click', closeActivePopup);
+      if (kakao.maps.services) {
+        geocoder = new kakao.maps.services.Geocoder();
+      }
     }
 
     const mapTypeBtn = document.getElementById('mapTypeToggleBtn');
@@ -659,6 +1081,7 @@
         activePopup = null;
       }
     }
+    window.closeKakaoPopup = closeActivePopup;
 
     function openPopupAt(latlng, htmlContent) {
       closeActivePopup();
@@ -673,7 +1096,11 @@
       });
       activePopup.setMap(map);
     }
-    window.closeKakaoPopup = closeActivePopup;
+
+    function switchMainTab(tabId) {
+      document.querySelectorAll('.main-tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === tabId));
+    }
 
     document.getElementById('mobileToggleBtn').addEventListener('click', () => {
       document.getElementById('sidebar').classList.toggle('collapsed');
@@ -691,9 +1118,16 @@
       document.getElementById('tabIosBtn').classList.toggle('active', os === 'ios');
     }
 
-    // ==========================================
-    // 2. IndexedDB 브라우저 로컬 캐싱
-    // ==========================================
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    // =========================================================================
+    // 3. IndexedDB 브라우저 로컬 캐싱
+    // =========================================================================
     const DB_NAME = 'TimelineViewerDB';
     const STORE_NAME = 'timelineStore';
 
@@ -735,24 +1169,33 @@
     }
     document.getElementById('clearCacheBtn').addEventListener('click', clearCache);
 
-    // ==========================================
-    // 3. 데이터 파싱 및 유틸리티
-    // ==========================================
+    // =========================================================================
+    // 4. 데이터 상태 및 유틸리티
+    // =========================================================================
     let rawSegments = [];
-    let dateLayers = {};
+    let allDaysData = {};   // 전체 기간 기준 (결산·정복·일지용)
+    let dateLayers = {};    // 선택 기간 지도 레이어
     let activeDates = new Set();
 
-    const dayColors = [
-      '#2563eb', '#e11d48', '#16a34a', '#9333ea', '#ea580c',
-      '#0891b2', '#db2777', '#ca8a04', '#4f46e5', '#059669'
-    ];
+    let heatmapOverlays = [];
+    let conquestOverlays = [];
+    let isConquestLayerOn = false;
+    let conqueredProvinces = new Set();
+    let conqueredSeoulGu = new Set();
 
-    const activityLabelMap = {
-      WALKING: '도보', RUNNING: '달리기', CYCLING: '자전거',
-      IN_VEHICLE: '차량/버스', IN_PASSENGER_VEHICLE: '승용차',
-      IN_SUBWAY: '지하철', IN_TRAIN: '기차', IN_BUS: '버스',
-      FLYING: '항공', STILL: '정지', UNKNOWN_ACTIVITY_TYPE: '이동'
-    };
+    // 타임랩스 상태
+    let replayPoints = [];
+    let replayIndex = 0;
+    let replayTimer = null;
+    const replaySpeeds = [1, 5, 10, 30];
+    let replaySpeedIdx = 1;
+    let replayLine = null;
+    let replayMarker = null;
+
+    // 결산 카드 & 일지 상태
+    let latestStats = null;
+    let lastCardDataUrl = '';
+    let journalFormat = 'blog';
 
     function parseLatLng(locObj) {
       if (!locObj) return null;
@@ -771,18 +1214,21 @@
       return null;
     }
 
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
     function calcDistanceKm(latlngs) {
       let total = 0;
       for (let i = 1; i < latlngs.length; i++) {
-        const [lat1, lon1] = latlngs[i - 1];
-        const [lat2, lon2] = latlngs[i];
-        const R = 6371;
-        const dLat = (lat2 - lat1) * Math.PI / 180;
-        const dLon = (lon2 - lon1) * Math.PI / 180;
-        const a = Math.sin(dLat / 2) ** 2 +
-                  Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-                  Math.sin(dLon / 2) ** 2;
-        total += R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        const step = haversineKm(latlngs[i - 1][0], latlngs[i - 1][1], latlngs[i][0], latlngs[i][1]);
+        if (step < 500) total += step;
       }
       return total;
     }
@@ -803,6 +1249,20 @@
       return ['일', '월', '화', '수', '목', '금', '토'][new Date(dateStr).getDay()];
     }
 
+    function guessRegionName(lat, lng) {
+      let best = { name: '방문지', dist: 9999 };
+      SEOUL_GU.forEach(g => {
+        const d = haversineKm(lat, lng, g.lat, g.lng);
+        if (d < 3.5 && d < best.dist) best = { name: `서울 ${g.name}`, dist: d };
+      });
+      if (best.dist < 3.5) return best.name;
+      KR_PROVINCES.forEach(p => {
+        const d = haversineKm(lat, lng, p.lat, p.lng);
+        if (d < best.dist) best = { name: `${p.name} 지역`, dist: d };
+      });
+      return best.name;
+    }
+
     function normalizeTimelineData(json) {
       if (json.semanticSegments && Array.isArray(json.semanticSegments)) return json.semanticSegments;
       if (json.timelineObjects && Array.isArray(json.timelineObjects)) {
@@ -812,7 +1272,7 @@
             return {
               startTime: pv.duration?.startTimestamp,
               endTime: pv.duration?.endTimestamp,
-              visit: { topCandidate: { placeLocation: pv.location, semanticType: pv.location?.name || '' } }
+              visit: { topCandidate: { placeLocation: pv.location, placeName: pv.location?.name || '' } }
             };
           }
           if (obj.activitySegment) {
@@ -831,9 +1291,73 @@
       return [];
     }
 
-    // ==========================================
-    // 4. 데이터 초기화 및 파일 업로드
-    // ==========================================
+    function clearOverlayList(arr) {
+      arr.forEach(o => o.setMap(null));
+      arr.length = 0;
+    }
+
+    // =========================================================================
+    // 5. 데이터 초기화 & 전체 일별 인덱스 구축
+    // =========================================================================
+    function buildAllDaysIndex() {
+      allDaysData = {};
+      const ensureDay = (dateKey) => {
+        if (!allDaysData[dateKey]) {
+          allDaysData[dateKey] = { points: [], visits: [], distanceKm: 0 };
+        }
+        return allDaysData[dateKey];
+      };
+
+      rawSegments.forEach(seg => {
+        if (!seg.startTime) return;
+        const dateKey = seg.startTime.slice(0, 10);
+        const day = ensureDay(dateKey);
+        const startD = new Date(seg.startTime);
+        const endD = new Date(seg.endTime || seg.startTime);
+
+        if (seg.visit && seg.visit.topCandidate) {
+          const ll = parseLatLng(seg.visit.topCandidate.placeLocation);
+          if (ll) {
+            const st = seg.visit.topCandidate.semanticType || '';
+            const custom = seg.visit.topCandidate.placeName || '';
+            const name = custom || (st === 'INFERRED_HOME' ? '거주지(집)' : st === 'INFERRED_WORK' ? '근무지(직장)' : '');
+            day.visits.push({ lat: ll[0], lng: ll[1], start: startD, end: endD, name });
+            day.points.push({ lat: ll[0], lng: ll[1], time: startD });
+          }
+        }
+
+        let segCoords = [];
+        if (seg.timelinePath && Array.isArray(seg.timelinePath)) {
+          seg.timelinePath.forEach(pt => {
+            const ll = parseLatLng(pt.point);
+            if (ll) {
+              segCoords.push(ll);
+              day.points.push({ lat: ll[0], lng: ll[1], time: new Date(pt.time || seg.startTime) });
+            }
+          });
+        } else if (seg.activity && seg.activity.start && seg.activity.end) {
+          const s = parseLatLng(seg.activity.start);
+          const e = parseLatLng(seg.activity.end);
+          if (s) { segCoords.push(s); day.points.push({ lat: s[0], lng: s[1], time: startD }); }
+          if (e) { segCoords.push(e); day.points.push({ lat: e[0], lng: e[1], time: endD }); }
+        }
+
+        if (seg.activity?.distanceMeters) {
+          day.distanceKm += seg.activity.distanceMeters / 1000;
+        } else if (segCoords.length > 1) {
+          day.distanceKm += calcDistanceKm(segCoords);
+        }
+      });
+
+      Object.values(allDaysData).forEach(d => {
+        d.points.sort((a, b) => a.time - b.time);
+        d.visits.sort((a, b) => a.start - b.start);
+        if (d.distanceKm === 0 && d.points.length > 1) {
+          d.distanceKm = calcDistanceKm(d.points.map(p => [p.lat, p.lng]));
+        }
+      });
+    }
+
     function initializeSegments(segments, labelName, saveCacheFlag = true) {
       rawSegments = segments;
       const dates = rawSegments.map(s => s.startTime ? s.startTime.slice(0, 10) : null).filter(Boolean).sort();
@@ -849,7 +1373,7 @@
 
       endInput.value = maxDate;
       const d = new Date(maxDate);
-      d.setDate(d.getDate() - 7);
+      d.setDate(d.getDate() - 30);
       const defaultStart = d.toISOString().slice(0, 10);
       startInput.value = defaultStart < minDate ? minDate : defaultStart;
 
@@ -857,13 +1381,21 @@
       endInput.disabled = false;
       document.getElementById('renderBtn').disabled = false;
       document.getElementById('exportGpxBtn').disabled = false;
+      document.getElementById('openReplayBtn').disabled = false;
       document.querySelectorAll('.preset-row button').forEach(b => b.disabled = false);
 
-      document.getElementById('fileStatusText').innerHTML = `<b style="color:#60a5fa;">${labelName}</b> (${rawSegments.length.toLocaleString()}개 기록 로드됨)`;
+      document.getElementById('fileStatusText').innerHTML = `<b style="color:#60a5fa;">${labelName}</b> (${rawSegments.length.toLocaleString()}개 기록)`;
       if (saveCacheFlag) saveToCache(rawSegments, labelName);
+
+      buildAllDaysIndex();
       buildPeriodData(true);
+      renderWrapped();
+      renderConquest();
+      populateJournalDates();
+      renderJournal();
     }
 
+    // 파일 업로드 이벤트
     const dropZone = document.getElementById('dropZone');
     const fileInput = document.getElementById('fileInput');
     dropZone.addEventListener('click', () => fileInput.click());
@@ -886,6 +1418,7 @@
           try {
             const json = JSON.parse(event.target.result);
             initializeSegments(normalizeTimelineData(json), file.name, true);
+            showToast('타임라인 데이터를 불러왔습니다!');
           } catch (err) {
             alert('JSON 파일 파싱 오류: ' + err.message);
           } finally {
@@ -914,18 +1447,40 @@
       });
     });
 
-    // ==========================================
-    // 5. 레이어 표시/숨김, 호버 하이라이트, '이 날짜만 보기'
-    // ==========================================
+    // =========================================================================
+    // 6. 탭 1: 멀티뷰어 레이어, 히트맵, 하이라이트
+    // =========================================================================
     const togglePathsEl = document.getElementById('togglePaths');
     const toggleVisitsEl = document.getElementById('toggleVisits');
+    const toggleHeatmapEl = document.getElementById('toggleHeatmap');
+
+    function renderHeatmapLayer() {
+      clearOverlayList(heatmapOverlays);
+      if (!map || !toggleHeatmapEl.checked) return;
+
+      activeDates.forEach(dateStr => {
+        const d = allDaysData[dateStr];
+        if (!d) return;
+        d.points.forEach(pt => {
+          const circle = new kakao.maps.Circle({
+            center: new kakao.maps.LatLng(pt.lat, pt.lng),
+            radius: 850,
+            strokeWeight: 0,
+            fillColor: '#ef4444',
+            fillOpacity: 0.24
+          });
+          circle.setMap(map);
+          heatmapOverlays.push(circle);
+        });
+      });
+    }
 
     function syncDateVisibility(dateStr) {
       const group = dateLayers[dateStr];
       if (!group || !map) return;
       const isDateActive = activeDates.has(dateStr);
-      const showPath = isDateActive && togglePathsEl.checked;
-      const showVisit = isDateActive && toggleVisitsEl.checked;
+      const showPath = isDateActive && togglePathsEl.checked && !toggleHeatmapEl.checked;
+      const showVisit = isDateActive && toggleVisitsEl.checked && !toggleHeatmapEl.checked;
 
       group.paths.forEach(p => p.line.setMap(showPath ? map : null));
       group.visits.forEach(v => v.overlay.setMap(showVisit ? map : null));
@@ -933,13 +1488,15 @@
 
     function syncAllVisibility() {
       Object.keys(dateLayers).forEach(syncDateVisibility);
+      renderHeatmapLayer();
     }
 
     togglePathsEl.addEventListener('change', syncAllVisibility);
     toggleVisitsEl.addEventListener('change', syncAllVisibility);
+    toggleHeatmapEl.addEventListener('change', syncAllVisibility);
 
     function highlightDate(targetDate) {
-      if (!activeDates.has(targetDate)) return;
+      if (!activeDates.has(targetDate) || toggleHeatmapEl.checked) return;
       Object.entries(dateLayers).forEach(([d, group]) => {
         if (!activeDates.has(d)) return;
         const isTarget = d === targetDate;
@@ -985,9 +1542,6 @@
       fitActiveBounds();
     };
 
-    // ==========================================
-    // 6. 카카오 지도 렌더링 및 통계 집계
-    // ==========================================
     function buildPeriodData(shouldFitBounds = true) {
       if (!map) return;
       const startStr = document.getElementById('startDate').value;
@@ -1055,7 +1609,6 @@
             const rawType = seg.activity?.topCandidate?.type || 'UNKNOWN_ACTIVITY_TYPE';
             const modeLabel = activityLabelMap[rawType] || rawType;
 
-            // 외곽 흰색 케이싱 라인
             const casingLine = new kakao.maps.Polyline({
               path: kakaoPath,
               strokeWeight: 7.5,
@@ -1066,7 +1619,6 @@
             });
             group.paths.push({ line: casingLine, origWeight: 7.5, origOpacity: 0.9, origZ: 5 });
 
-            // 메인 컬러 라인
             const mainLine = new kakao.maps.Polyline({
               path: kakaoPath,
               strokeWeight: 4.5,
@@ -1102,7 +1654,7 @@
               const customName = seg.visit.topCandidate.placeName || '';
               const labelText = customName || (semanticType === 'INFERRED_HOME' ? '거주지(집)' :
                                 semanticType === 'INFERRED_WORK' ? '근무지(직장)' :
-                                `방문지 (${ll[0].toFixed(4)}, ${ll[1].toFixed(4)})`);
+                                guessRegionName(ll[0], ll[1]));
 
               const dotEl = document.createElement('div');
               dotEl.className = 'kakao-visit-dot';
@@ -1144,7 +1696,7 @@
       document.getElementById('statsContent').innerHTML = `
         <div class="stat-grid">
           <div class="stat-box">
-            <div class="stat-label">총 이동 거리</div>
+            <div class="stat-label">선택 기간 이동 거리</div>
             <div class="stat-val">${totalDistanceKm.toFixed(1)} km</div>
           </div>
           <div class="stat-box">
@@ -1152,7 +1704,7 @@
             <div class="stat-val">${totalVisits}곳 / ${totalPaths}건</div>
           </div>
         </div>
-        <div style="font-size:0.73rem; color:#a1a1aa;">
+        <div style="font-size:0.72rem; color:#a1a1aa;">
           조회 기간: ${startStr} ~ ${endStr} (활동일 ${sortedDates.length}일)
         </div>
       `;
@@ -1181,7 +1733,9 @@
             if (ev.target.checked) activeDates.add(dateStr);
             else activeDates.delete(dateStr);
             syncDateVisibility(dateStr);
+            renderHeatmapLayer();
             resetHighlight();
+            if (document.getElementById('replayHud').classList.contains('visible')) prepareReplayData();
           });
           legendList.appendChild(item);
         });
@@ -1250,9 +1804,523 @@
 
     document.getElementById('renderBtn').addEventListener('click', () => buildPeriodData(true));
 
-    // ==========================================
-    // 7. GPX 내보내기
-    // ==========================================
+    // =========================================================================
+    // 7. 동선 타임랩스 재생기 (Replay 모드)
+    // =========================================================================
+    function toggleReplayHud(forceState) {
+      const hud = document.getElementById('replayHud');
+      const next = typeof forceState === 'boolean' ? forceState : !hud.classList.contains('visible');
+      hud.classList.toggle('visible', next);
+      if (next) {
+        prepareReplayData();
+      } else {
+        stopReplay();
+        clearReplayMap();
+        syncAllVisibility();
+      }
+    }
+
+    function prepareReplayData() {
+      stopReplay();
+      clearReplayMap();
+      replayPoints = [];
+
+      const sortedSel = Array.from(activeDates).sort();
+      sortedSel.forEach(date => {
+        const d = allDaysData[date];
+        if (!d) return;
+        d.points.forEach(p => replayPoints.push({ ...p, date }));
+      });
+
+      if (replayPoints.length < 2) {
+        showToast('타임랩스를 재생하려면 최소 1일 이상 선택하세요.');
+        return;
+      }
+
+      // 부드러운 애니메이션용 포인트 보간
+      const interpolated = [];
+      for (let i = 0; i < replayPoints.length - 1; i++) {
+        const a = replayPoints[i], b = replayPoints[i + 1];
+        const steps = 10;
+        for (let s = 0; s < steps; s++) {
+          const t = s / steps;
+          interpolated.push({
+            lat: a.lat + (b.lat - a.lat) * t,
+            lng: a.lng + (b.lng - a.lng) * t,
+            time: new Date(a.time.getTime() + (b.time.getTime() - a.time.getTime()) * t)
+          });
+        }
+      }
+      interpolated.push(replayPoints[replayPoints.length - 1]);
+      replayPoints = interpolated;
+      replayIndex = 0;
+
+      const slider = document.getElementById('replaySlider');
+      slider.max = replayPoints.length - 1;
+      slider.value = 0;
+
+      // 기존 선 임시 숨김
+      Object.values(dateLayers).forEach(g => {
+        g.paths.forEach(p => p.line.setMap(null));
+        g.visits.forEach(v => v.overlay.setMap(null));
+      });
+      clearOverlayList(heatmapOverlays);
+
+      drawReplayFrame(0);
+    }
+
+    function clearReplayMap() {
+      if (replayLine) { replayLine.setMap(null); replayLine = null; }
+      if (replayMarker) { replayMarker.setMap(null); replayMarker = null; }
+    }
+
+    function drawReplayFrame(idx) {
+      if (!map || !replayPoints.length) return;
+      replayIndex = Math.min(Math.max(0, Number(idx)), replayPoints.length - 1);
+      const cur = replayPoints[replayIndex];
+      const slicePath = replayPoints.slice(0, replayIndex + 1).map(p => new kakao.maps.LatLng(p.lat, p.lng));
+
+      if (!replayLine) {
+        replayLine = new kakao.maps.Polyline({
+          path: slicePath,
+          strokeWeight: 4.5,
+          strokeColor: '#38bdf8',
+          strokeOpacity: 0.95,
+          zIndex: 80
+        });
+        replayLine.setMap(map);
+      } else {
+        replayLine.setPath(slicePath);
+      }
+
+      const pos = new kakao.maps.LatLng(cur.lat, cur.lng);
+      if (!replayMarker) {
+        replayMarker = new kakao.maps.CustomOverlay({
+          position: pos,
+          content: '<div style="width:16px;height:16px;border-radius:50%;background:#38bdf8;border:3px solid #fff;box-shadow:0 0 14px #38bdf8;"></div>',
+          zIndex: 90
+        });
+        replayMarker.setMap(map);
+      } else {
+        replayMarker.setPosition(pos);
+      }
+
+      map.panTo(pos);
+      document.getElementById('replaySlider').value = replayIndex;
+
+      const d = cur.time;
+      const clockStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      document.getElementById('replayClock').textContent = clockStr;
+    }
+
+    function toggleReplayPlay() {
+      if (replayTimer) {
+        stopReplay();
+      } else {
+        if (!replayPoints.length) prepareReplayData();
+        if (replayIndex >= replayPoints.length - 1) replayIndex = 0;
+        document.getElementById('replayPlayBtn').textContent = '⏸';
+        const intervalMs = Math.max(16, Math.floor(180 / replaySpeeds[replaySpeedIdx]));
+        replayTimer = setInterval(() => {
+          if (replayIndex >= replayPoints.length - 1) {
+            stopReplay();
+            return;
+          }
+          drawReplayFrame(replayIndex + 1);
+        }, intervalMs);
+      }
+    }
+
+    function stopReplay() {
+      if (replayTimer) { clearInterval(replayTimer); replayTimer = null; }
+      document.getElementById('replayPlayBtn').textContent = '▶';
+    }
+
+    function resetReplay() {
+      stopReplay();
+      drawReplayFrame(0);
+    }
+
+    function seekReplay(val) {
+      drawReplayFrame(Number(val));
+    }
+
+    function cycleReplaySpeed() {
+      replaySpeedIdx = (replaySpeedIdx + 1) % replaySpeeds.length;
+      document.getElementById('replaySpeedBtn').textContent = replaySpeeds[replaySpeedIdx] + 'x';
+      if (replayTimer) {
+        stopReplay();
+        toggleReplayPlay();
+      }
+    }
+
+    // =========================================================================
+    // 8. 탭 2: 타임라인 연말결산 (Timeline Wrapped) & PNG 공유 카드
+    // =========================================================================
+    function renderWrapped() {
+      const keys = Object.keys(allDaysData);
+      document.getElementById('wrappedEmpty').style.display = keys.length ? 'none' : 'block';
+      document.getElementById('wrappedContent').style.display = keys.length ? 'flex' : 'none';
+      if (!keys.length) return;
+
+      let totalDist = 0;
+      let totalVisits = 0;
+      let maxDay = { date: '-', dist: 0 };
+      const hourBuckets = [0, 0, 0, 0];
+      const spotClusters = [];
+
+      keys.forEach(date => {
+        const d = allDaysData[date];
+        totalDist += d.distanceKm;
+        totalVisits += d.visits.length;
+        if (d.distanceKm > maxDay.dist) maxDay = { date, dist: d.distanceKm };
+
+        d.visits.forEach(v => {
+          const h = v.start.getHours();
+          if (h < 6) hourBuckets[0]++;
+          else if (h < 12) hourBuckets[1]++;
+          else if (h < 18) hourBuckets[2]++;
+          else hourBuckets[3]++;
+
+          const found = spotClusters.find(c => haversineKm(c.lat, c.lng, v.lat, v.lng) < 0.25);
+          if (found) {
+            found.count++;
+            if (!found.name && v.name) found.name = v.name;
+          } else {
+            spotClusters.push({ lat: v.lat, lng: v.lng, count: 1, name: v.name || guessRegionName(v.lat, v.lng) });
+          }
+        });
+      });
+
+      spotClusters.sort((a, b) => b.count - a.count);
+      const excludeHome = document.getElementById('excludeHomeToggle').checked;
+      const topSpots = (excludeHome ? spotClusters.slice(2) : spotClusters).slice(0, 5);
+
+      const roundTrips = (totalDist / 650).toFixed(1);
+      const bucketNames = ['새벽 방랑형', '부지런한 아침형', '활기찬 낮 활동형', '감성 올빼미형'];
+      const peakIdx = hourBuckets.indexOf(Math.max(...hourBuckets));
+
+      document.getElementById('wTotalDist').textContent = `${totalDist.toFixed(1)} km`;
+      document.getElementById('wDistCompare').textContent = totalDist >= 325
+        ? `서울-부산 왕복 ${roundTrips}회`
+        : `마라톤 풀코스 ${(totalDist / 42.195).toFixed(1)}회`;
+      document.getElementById('wActiveDays').textContent = `${keys.length}일`;
+      document.getElementById('wVisitCount').textContent = `방문 ${totalVisits}회`;
+      document.getElementById('wMaxDayDist').textContent = `${maxDay.dist.toFixed(1)} km`;
+      document.getElementById('wMaxDayDate').textContent = maxDay.date;
+      document.getElementById('wChronotype').textContent = bucketNames[peakIdx];
+      document.getElementById('wPeakHour').textContent = `주 활동: ${['00~06시', '06~12시', '12~18시', '18~24시'][peakIdx]}`;
+
+      const sumBuckets = hourBuckets.reduce((a, b) => a + b, 0) || 1;
+      const labels = ['새벽 0-6', '오전 6-12', '오후 12-18', '밤 18-24'];
+      document.getElementById('timeBars').innerHTML = hourBuckets.map((val, i) => {
+        const pct = Math.round((val / sumBuckets) * 100);
+        return `
+          <div class="bar-row">
+            <span class="bar-label">${labels[i]}</span>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+            <span class="bar-pct">${pct}%</span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('wrappedTopList').innerHTML = topSpots.length
+        ? topSpots.map((s, idx) => `<div><b>${idx + 1}.</b> ${s.name} <span style="color:#34d399;">(${s.count}회)</span></div>`).join('')
+        : '<div style="color:#a1a1aa;">표시할 방문지가 없습니다.</div>';
+
+      latestStats = {
+        totalDist: totalDist.toFixed(1),
+        compare: document.getElementById('wDistCompare').textContent,
+        activeDays: keys.length,
+        totalVisits,
+        maxDay,
+        chronotype: bucketNames[peakIdx],
+        topSpot: topSpots[0]?.name || '대한민국 곳곳'
+      };
+    }
+
+    function generateWrappedCard() {
+      if (!latestStats) return;
+      const canvas = document.createElement('canvas');
+      canvas.width = 1080;
+      canvas.height = 1350;
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, 1080, 1350);
+      grad.addColorStop(0, '#0f172a');
+      grad.addColorStop(0.55, '#1e1b4b');
+      grad.addColorStop(1, '#064e3b');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1080, 1350);
+
+      ctx.fillStyle = 'rgba(59, 130, 246, 0.16)';
+      ctx.beginPath(); ctx.arc(920, 180, 260, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
+      ctx.beginPath(); ctx.arc(140, 1180, 280, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 34px sans-serif';
+      ctx.fillText('TIMELINE WRAPPED', 80, 130);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 68px sans-serif';
+      ctx.fillText('나의 발자국 결산', 80, 220);
+
+      const drawBox = (x, y, w, h, label, value, sub) => {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x, y, w, h, 24);
+        else ctx.rect(x, y, w, h);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 28px sans-serif';
+        ctx.fillText(label, x + 36, y + 60);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 52px sans-serif';
+        ctx.fillText(value, x + 36, y + 135);
+
+        ctx.fillStyle = '#34d399';
+        ctx.font = 'bold 26px sans-serif';
+        ctx.fillText(sub, x + 36, y + 185);
+      };
+
+      drawBox(80, 300, 920, 220, '누적 이동 거리', `${latestStats.totalDist} km`, latestStats.compare);
+      drawBox(80, 550, 445, 220, '기록된 활동일', `${latestStats.activeDays}일`, `총 방문 ${latestStats.totalVisits}회`);
+      drawBox(555, 550, 445, 220, '최장 이동일', `${latestStats.maxDay.dist.toFixed(1)} km`, latestStats.maxDay.date);
+      drawBox(80, 800, 920, 220, '나의 활동 유형 · 최다 방문지', latestStats.chronotype, `TOP 1: ${latestStats.topSpot}`);
+
+      const krPct = document.getElementById('krRateText').textContent;
+      const seoulPct = document.getElementById('seoulRateText').textContent;
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 32px sans-serif';
+      ctx.fillText(`🇰🇷 전국 정복 ${krPct}   |   🏙️ 서울 정복 ${seoulPct}`, 80, 1110);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.font = 'bold 28px sans-serif';
+      ctx.fillText('timelineviewer.org', 80, 1270);
+
+      lastCardDataUrl = canvas.toDataURL('image/png');
+      document.getElementById('cardPreviewImg').src = lastCardDataUrl;
+      openModal('cardModal');
+    }
+
+    function downloadWrappedCard() {
+      const a = document.createElement('a');
+      a.href = lastCardDataUrl;
+      a.download = `timeline-wrapped-${new Date().toISOString().slice(0, 10)}.png`;
+      a.click();
+      showToast('결산 카드 PNG가 저장되었습니다!');
+    }
+
+    // =========================================================================
+    // 9. 탭 3: 내 발자국 정복 지도 (땅따먹기 + 칭호)
+    // =========================================================================
+    function renderConquest() {
+      const keys = Object.keys(allDaysData);
+      document.getElementById('conquestEmpty').style.display = keys.length ? 'none' : 'block';
+      document.getElementById('conquestContent').style.display = keys.length ? 'flex' : 'none';
+      if (!keys.length) return;
+
+      conqueredProvinces = new Set();
+      conqueredSeoulGu = new Set();
+      let nightVisits = 0;
+      let totalDist = 0;
+
+      keys.forEach(date => {
+        const d = allDaysData[date];
+        totalDist += d.distanceKm;
+        d.points.forEach(pt => {
+          KR_PROVINCES.forEach(p => {
+            if (haversineKm(pt.lat, pt.lng, p.lat, p.lng) <= p.r) conqueredProvinces.add(p.name);
+          });
+          SEOUL_GU.forEach(g => {
+            if (haversineKm(pt.lat, pt.lng, g.lat, g.lng) <= 2.6) conqueredSeoulGu.add(g.name);
+          });
+        });
+        d.visits.forEach(v => {
+          const h = v.start.getHours();
+          if (h >= 22 || h < 5) nightVisits++;
+        });
+      });
+
+      const krPct = Math.round((conqueredProvinces.size / KR_PROVINCES.length) * 100);
+      const seoulPct = Math.round((conqueredSeoulGu.size / SEOUL_GU.length) * 100);
+
+      document.getElementById('krRateText').textContent = `${conqueredProvinces.size}/${KR_PROVINCES.length} (${krPct}%)`;
+      document.getElementById('krRateBar').style.width = `${krPct}%`;
+      document.getElementById('krRegionGrid').innerHTML = KR_PROVINCES.map(p =>
+        `<span class="region-chip ${conqueredProvinces.has(p.name) ? 'conquered' : ''}">${p.name}</span>`
+      ).join('');
+
+      document.getElementById('seoulRateText').textContent = `${conqueredSeoulGu.size}/${SEOUL_GU.length} (${seoulPct}%)`;
+      document.getElementById('seoulRateBar').style.width = `${seoulPct}%`;
+      document.getElementById('seoulRegionGrid').innerHTML = SEOUL_GU.map(g =>
+        `<span class="region-chip ${conqueredSeoulGu.has(g.name) ? 'conquered' : ''}">${g.name}</span>`
+      ).join('');
+
+      const badges = [
+        { name: '🧭 프로 역마살', desc: '전국 4개 시·도 이상 방문', ok: conqueredProvinces.size >= 4 },
+        { name: '👑 수도권 지배자', desc: '서울 5개 자치구 이상 정복', ok: conqueredSeoulGu.size >= 5 },
+        { name: '🍊 제주 탐험가', desc: '제주도 발자국 남기기', ok: conqueredProvinces.has('제주') },
+        { name: '🌊 바다 사냥꾼', desc: '부산 또는 강원 방문', ok: conqueredProvinces.has('부산') || conqueredProvinces.has('강원') },
+        { name: '🌙 새벽 방랑자', desc: '심야(22~05시) 활동 기록', ok: nightVisits >= 1 },
+        { name: '🚀 장거리 러너', desc: '누적 이동 거리 200km 돌파', ok: totalDist >= 200 }
+      ];
+      document.getElementById('badgeList').innerHTML = badges.map(b => `
+        <div class="badge-item ${b.ok ? 'unlocked' : ''}">
+          <div class="badge-name">${b.name}</div>
+          <div>${b.desc}</div>
+        </div>
+      `).join('');
+
+      if (isConquestLayerOn) drawConquestLayer();
+    }
+
+    function toggleConquestLayer() {
+      isConquestLayerOn = !isConquestLayerOn;
+      const btn = document.getElementById('conquestLayerBtn');
+      btn.textContent = isConquestLayerOn ? '🚩 지도에 정복 영역 표시: ON' : '🚩 지도에 정복 영역 표시: OFF';
+      btn.classList.toggle('active-toggle', isConquestLayerOn);
+      if (isConquestLayerOn) drawConquestLayer();
+      else clearOverlayList(conquestOverlays);
+    }
+
+    function drawConquestLayer() {
+      if (!map) return;
+      clearOverlayList(conquestOverlays);
+      const bounds = new kakao.maps.LatLngBounds();
+
+      KR_PROVINCES.forEach(p => {
+        if (!conqueredProvinces.has(p.name)) return;
+        const pos = new kakao.maps.LatLng(p.lat, p.lng);
+        bounds.extend(pos);
+        const circle = new kakao.maps.Circle({
+          center: pos,
+          radius: p.r * 650,
+          strokeWeight: 2,
+          strokeColor: '#10b981',
+          strokeOpacity: 0.85,
+          fillColor: '#10b981',
+          fillOpacity: 0.22
+        });
+        circle.setMap(map);
+        conquestOverlays.push(circle);
+
+        const label = new kakao.maps.CustomOverlay({
+          position: pos,
+          content: `<div style="background:#065f46;color:#ecfdf5;font-size:11px;font-weight:700;padding:3px 7px;border-radius:99px;border:1px solid #34d399;box-shadow:0 2px 6px rgba(0,0,0,0.4);">🚩 ${p.name}</div>`,
+          zIndex: 60
+        });
+        label.setMap(map);
+        conquestOverlays.push(label);
+      });
+
+      if (conqueredProvinces.size > 0) map.setBounds(bounds);
+    }
+
+    // =========================================================================
+    // 10. 탭 4: 블로그·여행 일지 타임테이블 생성기
+    // =========================================================================
+    function populateJournalDates() {
+      const keys = Object.keys(allDaysData).sort().reverse();
+      document.getElementById('journalEmpty').style.display = keys.length ? 'none' : 'block';
+      document.getElementById('journalContent').style.display = keys.length ? 'flex' : 'none';
+      const sel = document.getElementById('journalDateSelect');
+      sel.innerHTML = keys.map(k => `<option value="${k}">${k} (${getDayOfWeek(k)}) · 방문 ${allDaysData[k].visits.length}곳 · ${allDaysData[k].distanceKm.toFixed(1)}km</option>`).join('');
+    }
+
+    function setJournalFormat(fmt) {
+      journalFormat = fmt;
+      document.getElementById('fmtBlogBtn').classList.toggle('active-toggle', fmt === 'blog');
+      document.getElementById('fmtMdBtn').classList.toggle('active-toggle', fmt === 'markdown');
+      renderJournal();
+    }
+
+    function fmtTime(d) {
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function renderJournal() {
+      const date = document.getElementById('journalDateSelect').value;
+      const d = allDaysData[date];
+      if (!d) return;
+
+      let out = '';
+      if (journalFormat === 'blog') {
+        out += `📅 ${date} (${getDayOfWeek(date)}) 이동 타임테이블 (총 ${d.distanceKm.toFixed(1)}km)\n`;
+        out += `----------------------------------------\n`;
+        d.visits.forEach((v, i) => {
+          const place = v.name || guessRegionName(v.lat, v.lng);
+          const mins = Math.max(1, Math.round((v.end - v.start) / 60000));
+          out += `${i + 1}. ${fmtTime(v.start)} ~ ${fmtTime(v.end)} | ${place} (${formatMinutes(mins)})\n`;
+          if (i < d.visits.length - 1) {
+            const next = d.visits[i + 1];
+            const dist = haversineKm(v.lat, v.lng, next.lat, next.lng).toFixed(1);
+            out += `   ↓ 이동 (직선 약 ${dist}km)\n`;
+          }
+        });
+        out += `----------------------------------------\n`;
+        out += `※ timelineviewer.org 에서 자동 생성됨`;
+      } else {
+        out += `### 📅 ${date} (${getDayOfWeek(date)}) 여행 타임테이블 (총 ${d.distanceKm.toFixed(1)}km)\n\n`;
+        out += `| 시간 | 장소 | 체류 시간 |\n`;
+        out += `| :--- | :--- | :---: |\n`;
+        d.visits.forEach(v => {
+          const place = v.name || guessRegionName(v.lat, v.lng);
+          const mins = Math.max(1, Math.round((v.end - v.start) / 60000));
+          out += `| ${fmtTime(v.start)} ~ ${fmtTime(v.end)} | ${place} | ${formatMinutes(mins)} |\n`;
+        });
+      }
+      document.getElementById('journalOutput').value = out;
+    }
+
+    async function fillAddressesWithKakao() {
+      if (!geocoder) {
+        alert('카카오 주소 변환 서비스를 불러오지 못했습니다.');
+        return;
+      }
+      const date = document.getElementById('journalDateSelect').value;
+      const d = allDaysData[date];
+      if (!d || !d.visits.length) return;
+
+      const btn = document.getElementById('geocodeBtn');
+      btn.disabled = true;
+      btn.textContent = '주소 변환 중...';
+
+      for (const v of d.visits) {
+        if (v.name && !v.name.endsWith('지역')) continue;
+        await new Promise(resolve => {
+          geocoder.coord2Address(v.lng, v.lat, (result, status) => {
+            if (status === kakao.maps.services.Status.OK && result[0]) {
+              const addr = result[0].road_address?.building_name
+                || result[0].road_address?.address_name
+                || result[0].address?.address_name;
+              if (addr) v.name = addr;
+            }
+            setTimeout(resolve, 120);
+          });
+        });
+      }
+
+      btn.disabled = false;
+      btn.textContent = '📍 카카오 주소 자동 채우기';
+      renderJournal();
+      showToast('카카오 주소 변환이 완료되었습니다!');
+    }
+
+    function copyJournal() {
+      const text = document.getElementById('journalOutput').value;
+      navigator.clipboard.writeText(text).then(() => showToast('일지가 클립보드에 복사되었습니다!'));
+    }
+
+    // =========================================================================
+    // 11. GPX 내보내기
+    // =========================================================================
     document.getElementById('exportGpxBtn').addEventListener('click', () => {
       if (activeDates.size === 0) return alert('선택된 날짜가 없습니다.');
       let gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="TimelineMultiViewer">\n`;
@@ -1261,7 +2329,7 @@
         const d = seg.startTime.slice(0, 10);
         if (!activeDates.has(d)) return;
         if (seg.timelinePath && seg.timelinePath.length > 1) {
-          gpx += `  <trk><name>${d} (${seg.startTime.slice(11,16)})</name><trkseg>\n`;
+          gpx += `  <trk><name>${d} (${seg.startTime.slice(11, 16)})</name><trkseg>\n`;
           seg.timelinePath.forEach(pt => {
             const ll = parseLatLng(pt.point);
             if (ll) gpx += `    <trkpt lat="${ll[0]}" lon="${ll[1]}"></trkpt>\n`;
@@ -1278,56 +2346,101 @@
       a.click();
     });
 
-    // ==========================================
-    // 8. 원클릭 데모(샘플) 데이터
-    // ==========================================
+    // =========================================================================
+    // 12. 6일 치 전국 여행 샘플 데이터 (4개 탭 전체 체험용)
+    // =========================================================================
     document.getElementById('sampleBtn').addEventListener('click', () => {
       const sampleSegments = [
+        // Day 1: 서울 도심 (관악 -> 영등포 -> 종로 -> 마포)
+        { startTime: "2026-11-01T08:10:00+09:00", endTime: "2026-11-01T08:40:00+09:00", visit: { topCandidate: { placeLocation: { latLng: "37.4842°, 126.9296°" }, placeName: "신림동 출발" } } },
         {
-          startTime: "2026-11-14T09:00:00+09:00", endTime: "2026-11-14T10:20:00+09:00",
-          visit: { topCandidate: { placeLocation: { latLng: "37.5547°, 126.9707°" }, placeName: "서울역 광장" } }
+          startTime: "2026-11-01T08:40:00+09:00", endTime: "2026-11-01T09:15:00+09:00",
+          activity: { topCandidate: { type: "IN_SUBWAY" }, distanceMeters: 6200 },
+          timelinePath: [{ point: "37.4842°, 126.9296°" }, { point: "37.5080°, 126.9230°" }, { point: "37.5284°, 126.9328°" }]
         },
+        { startTime: "2026-11-01T09:15:00+09:00", endTime: "2026-11-01T12:10:00+09:00", visit: { topCandidate: { placeLocation: { latLng: "37.5284°, 126.9328°" }, placeName: "여의도 한강공원" } } },
         {
-          startTime: "2026-11-14T10:20:00+09:00", endTime: "2026-11-14T11:00:00+09:00",
-          activity: { topCandidate: { type: "IN_SUBWAY" }, distanceMeters: 4200 },
-          timelinePath: [
-            { point: "37.5547°, 126.9707°" }, { point: "37.5663°, 126.9779°" }, { point: "37.5796°, 126.9770°" }
-          ]
+          startTime: "2026-11-01T12:10:00+09:00", endTime: "2026-11-01T13:00:00+09:00",
+          activity: { topCandidate: { type: "IN_BUS" }, distanceMeters: 7800 },
+          timelinePath: [{ point: "37.5284°, 126.9328°" }, { point: "37.5547°, 126.9707°" }, { point: "37.5796°, 126.9770°" }]
         },
+        { startTime: "2026-11-01T13:00:00+09:00", endTime: "2026-11-01T15:30:00+09:00", visit: { topCandidate: { placeLocation: { latLng: "37.5796°, 126.9770°" }, placeName: "경복궁 & 서촌" } } },
         {
-          startTime: "2026-11-14T11:00:00+09:00", endTime: "2026-11-14T14:00:00+09:00",
-          visit: { topCandidate: { placeLocation: { latLng: "37.5796°, 126.9770°" }, placeName: "경복궁 & 서촌" } }
+          startTime: "2026-11-01T15:30:00+09:00", endTime: "2026-11-01T16:20:00+09:00",
+          activity: { topCandidate: { type: "IN_SUBWAY" }, distanceMeters: 5900 },
+          timelinePath: [{ point: "37.5796°, 126.9770°" }, { point: "37.5568°, 126.9369°" }, { point: "37.5625°, 126.9254°" }]
         },
+        { startTime: "2026-11-01T16:20:00+09:00", endTime: "2026-11-01T19:40:00+09:00", visit: { topCandidate: { placeLocation: { latLng: "37.5625°, 126.9254°" }, placeName: "연남동 카페거리" } } },
+
+        // Day 2: 서울 동부 (성동 -> 송파 -> 용산)
+        { startTime: "2026-11-07T10:30:00+09:00", endTime: "2026-11-07T13:00:00+09:00", visit: { topCandidate: { placeLocation: { latLng: "37.5444°, 127.0374°" }, placeName: "성수동 서울숲" } } },
         {
-          startTime: "2026-11-15T12:00:00+09:00", endTime: "2026-11-15T13:30:00+09:00",
-          visit: { topCandidate: { placeLocation: { latLng: "37.5446°, 127.0560°" }, placeName: "성수동 카페거리" } }
+          startTime: "2026-11-07T13:00:00+09:00", endTime: "2026-11-07T14:00:00+09:00",
+          activity: { topCandidate: { type: "IN_VEHICLE" }, distanceMeters: 7400 },
+          timelinePath: [{ point: "37.5444°, 127.0374°" }, { point: "37.5230°, 127.0780°" }, { point: "37.5085°, 127.1003°" }]
         },
+        { startTime: "2026-11-07T14:00:00+09:00", endTime: "2026-11-07T17:15:00+09:00", visit: { topCandidate: { placeLocation: { latLng: "37.5085°, 127.1003°" }, placeName: "잠실 석촌호수" } } },
         {
-          startTime: "2026-11-15T13:30:00+09:00", endTime: "2026-11-15T14:15:00+09:00",
-          activity: { topCandidate: { type: "WALKING" }, distanceMeters: 2100 },
-          timelinePath: [
-            { point: "37.5446°, 127.0560°" }, { point: "37.5430°, 127.0418°" }
-          ]
+          startTime: "2026-11-07T17:15:00+09:00", endTime: "2026-11-07T18:20:00+09:00",
+          activity: { topCandidate: { type: "IN_VEHICLE" }, distanceMeters: 11200 },
+          timelinePath: [{ point: "37.5085°, 127.1003°" }, { point: "37.5172°, 127.0473°" }, { point: "37.5435°, 126.9852°" }]
         },
+        { startTime: "2026-11-07T18:20:00+09:00", endTime: "2026-11-07T22:10:00+09:00", visit: { topCandidate: { placeLocation: { latLng: "37.5435°, 126.9852°" }, placeName: "용산 해방촌" } } },
+
+        // Day 3: 강릉 당일치기
+        { startTime: "2026-11-14T09:40:00+09:00", endTime: "2026-11-14T12:20:00+09:00", visit: { topCandidate: { placeLocation: { latLng: "37.7726°, 128.9473°" }, placeName: "강릉 안목해변 커피거리" } } },
         {
-          startTime: "2026-11-15T14:15:00+09:00", endTime: "2026-11-15T17:00:00+09:00",
-          visit: { topCandidate: { placeLocation: { latLng: "37.5430°, 127.0418°" }, placeName: "서울숲 공원" } }
+          startTime: "2026-11-14T12:20:00+09:00", endTime: "2026-11-14T13:10:00+09:00",
+          activity: { topCandidate: { type: "IN_VEHICLE" }, distanceMeters: 5400 },
+          timelinePath: [{ point: "37.7726°, 128.9473°" }, { point: "37.7910°, 128.9260°" }, { point: "37.8057°, 128.9078°" }]
         },
+        { startTime: "2026-11-14T13:10:00+09:00", endTime: "2026-11-14T16:30:00+09:00", visit: { topCandidate: { placeLocation: { latLng: "37.8057°, 128.9078°" }, placeName: "강릉 경포대 해수욕장" } } },
+        { startTime: "2026-11-14T17:10:00+09:00", endTime: "2026-11-14T19:00:00+09:00", visit: { topCandidate: { placeLocation: { latLng: "37.7544°, 128.8986°" }, placeName: "강릉 중앙시장" } } },
+
+        // Day 4: 부산 여행
+        { startTime: "2026-11-21T10:30:00+09:00", endTime: "2026-11-21T11:10:00+09:00", visit: { topCandidate: { placeLocation: { latLng: "35.1152°, 129.0422°" }, placeName: "부산역" } } },
         {
-          startTime: "2026-11-16T18:00:00+09:00", endTime: "2026-11-16T18:45:00+09:00",
-          activity: { topCandidate: { type: "IN_VEHICLE" }, distanceMeters: 8500 },
-          timelinePath: [
-            { point: "37.4979°, 127.0276°" }, { point: "37.5172°, 127.0473°" }, { point: "37.5125°, 127.1025°" }
-          ]
+          startTime: "2026-11-21T11:10:00+09:00", endTime: "2026-11-21T12:00:00+09:00",
+          activity: { topCandidate: { type: "IN_SUBWAY" }, distanceMeters: 9800 },
+          timelinePath: [{ point: "35.1152°, 129.0422°" }, { point: "35.1380°, 129.0850°" }, { point: "35.1532°, 129.1189°" }]
         },
+        { startTime: "2026-11-21T12:00:00+09:00", endTime: "2026-11-21T15:20:00+09:00", visit: { topCandidate: { placeLocation: { latLng: "35.1532°, 129.1189°" }, placeName: "광안리 해수욕장" } } },
         {
-          startTime: "2026-11-16T18:45:00+09:00", endTime: "2026-11-16T21:30:00+09:00",
-          visit: { topCandidate: { placeLocation: { latLng: "37.5125°, 127.1025°" }, placeName: "잠실 석촌호수" } }
-        }
+          startTime: "2026-11-21T15:20:00+09:00", endTime: "2026-11-21T16:10:00+09:00",
+          activity: { topCandidate: { type: "IN_VEHICLE" }, distanceMeters: 5200 },
+          timelinePath: [{ point: "35.1532°, 129.1189°" }, { point: "35.1580°, 129.1450°" }, { point: "35.1611°, 129.1704°" }]
+        },
+        { startTime: "2026-11-21T16:10:00+09:00", endTime: "2026-11-21T20:15:00+09:00", visit: { topCandidate: { placeLocation: { latLng: "35.1611°, 129.1704°" }, placeName: "해운대 블루라인파크" } } },
+
+        // Day 5: 제주 여행
+        { startTime: "2026-11-25T09:30:00+09:00", endTime: "2026-11-25T10:15:00+09:00", visit: { topCandidate: { placeLocation: { latLng: "33.5104°, 126.4914°" }, placeName: "제주국제공항" } } },
+        {
+          startTime: "2026-11-25T10:15:00+09:00", endTime: "2026-11-25T11:20:00+09:00",
+          activity: { topCandidate: { type: "IN_VEHICLE" }, distanceMeters: 18500 },
+          timelinePath: [{ point: "33.5104°, 126.4914°" }, { point: "33.5320°, 126.5850°" }, { point: "33.5431°, 126.6692°" }]
+        },
+        { startTime: "2026-11-25T11:20:00+09:00", endTime: "2026-11-25T13:40:00+09:00", visit: { topCandidate: { placeLocation: { latLng: "33.5431°, 126.6692°" }, placeName: "함덕 해수욕장" } } },
+        {
+          startTime: "2026-11-25T13:40:00+09:00", endTime: "2026-11-25T14:50:00+09:00",
+          activity: { topCandidate: { type: "IN_VEHICLE" }, distanceMeters: 31200 },
+          timelinePath: [{ point: "33.5431°, 126.6692°" }, { point: "33.5240°, 126.8200°" }, { point: "33.4581°, 126.9426°" }]
+        },
+        { startTime: "2026-11-25T14:50:00+09:00", endTime: "2026-11-25T17:30:00+09:00", visit: { topCandidate: { placeLocation: { latLng: "33.4581°, 126.9426°" }, placeName: "성산일출봉" } } },
+
+        // Day 6: 대전·세종 출장
+        { startTime: "2026-11-29T09:10:00+09:00", endTime: "2026-11-29T11:30:00+09:00", visit: { topCandidate: { placeLocation: { latLng: "36.3277°, 127.4273°" }, placeName: "대전 성심당 본점" } } },
+        {
+          startTime: "2026-11-29T11:30:00+09:00", endTime: "2026-11-29T13:00:00+09:00",
+          activity: { topCandidate: { type: "IN_VEHICLE" }, distanceMeters: 24500 },
+          timelinePath: [{ point: "36.3277°, 127.4273°" }, { point: "36.4120°, 127.3450°" }, { point: "36.4981°, 127.2712°" }]
+        },
+        { startTime: "2026-11-29T13:00:00+09:00", endTime: "2026-11-29T16:30:00+09:00", visit: { topCandidate: { placeLocation: { latLng: "36.4981°, 127.2712°" }, placeName: "세종 호수공원" } } }
       ];
-      initializeSegments(sampleSegments, "서울 3일 샘플 동선", false);
+      initializeSegments(sampleSegments, "전국 6일 샘플 동선", false);
+      showToast('전국 6일 샘플 데이터를 불러왔습니다! 4개 탭을 눌러보세요.');
     });
 
+    // 저장된 캐시 자동 복원
     window.addEventListener('DOMContentLoaded', async () => {
       if (!map) return;
       const cached = await loadFromCache();
