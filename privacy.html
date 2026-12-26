@@ -4,6 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="canonical" href="https://timelineviewer.org/privacy.html" />
+  <script>
+    // 같은 저장소가 github.io 주소로도 서빙돼 구글이 그쪽을 표준으로 고르는 것을 막는다.
+    // github.io로 들어오면 경로에서 /timeline-viewer 접두사를 떼고 공식 도메인으로 즉시 이동한다.
+    if (location.hostname === 'wiky86.github.io') {
+      var p = location.pathname.replace(/^\/timeline-viewer(?=\/|$)/, '') || '/';
+      p = p.replace(/\/index\.html$/, '/');
+      location.replace('https://timelineviewer.org' + p + location.search + location.hash);
+    }
+  </script>
   <title>개인정보처리방침 - 타임라인 멀티뷰어</title>
   <link rel="icon" type="image/png" href="favicon.png" />
   <style>
