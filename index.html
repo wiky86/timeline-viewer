@@ -2,7 +2,8 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#121214" />
   <link rel="canonical" href="https://timelineviewer.org/" />
   <script>
     // 같은 저장소가 github.io 주소로도 서빙돼 구글이 그쪽을 표준으로 고르는 것을 막는다.
@@ -29,6 +30,19 @@
   <meta property="og:url" content="https://timelineviewer.org/" />
   <meta property="og:image" content="https://timelineviewer.org/og-image.png" />
   <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "타임라인 멀티뷰어",
+    "url": "https://timelineviewer.org/",
+    "description": "구글 지도 타임라인(Timeline.json) 파일을 브라우저에서 로컬로 분석해 여러 날의 이동 경로를 한 지도에 겹쳐 보는 무료 웹 도구",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Web",
+    "inLanguage": "ko",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "KRW" }
+  }
+  </script>
   <link rel="icon" type="image/png" href="favicon.png" />
   <link rel="apple-touch-icon" href="favicon.png" />
 
@@ -62,7 +76,11 @@
       color: #f4f4f5;
       overflow: hidden;
     }
-    body { display: flex; }
+    body { display: flex; word-break: keep-all; overflow-wrap: break-word; }
+    :focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    }
 
     /* 사이드바 레이아웃 */
     #sidebar {
@@ -119,7 +137,7 @@
       align-items: center;
       gap: 2px;
       width: 100%;
-      transition: all 0.15s;
+      transition: background-color 0.15s, color 0.15s, border-color 0.15s;
     }
     .main-tab-btn:hover { background: #202024; color: #f4f4f5; }
     .main-tab-btn.active {
@@ -163,7 +181,7 @@
       border-radius: 8px;
       padding: 12px;
       text-align: center;
-      transition: all 0.2s;
+      transition: border-color 0.2s, background-color 0.2s;
       cursor: pointer;
     }
     .upload-zone:hover, .upload-zone.dragover {
@@ -667,7 +685,9 @@
         transition: transform 0.25s ease;
       }
       #sidebar.collapsed { transform: translateX(-100%); }
-      #mobileToggleBtn { display: block; }
+      #mobileToggleBtn { display: block; top: calc(12px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); }
+      .sidebar-top { padding-top: calc(58px + env(safe-area-inset-top)); }
+      .sidebar-bottom { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
       #map-container { position: fixed; inset: 0; width: 100vw; height: 100vh; }
       .ad-floating { left: 50%; right: auto; transform: translateX(-50%); }
     }
@@ -675,13 +695,13 @@
 </head>
 <body>
 
-  <button id="mobileToggleBtn">☰ 메뉴 열기/닫기</button>
+  <button id="mobileToggleBtn" aria-label="메뉴 열기/닫기" aria-expanded="true" aria-controls="sidebar">☰ 메뉴 열기/닫기</button>
 
   <aside id="sidebar">
     <!-- 상단 헤더 -->
     <div class="sidebar-top">
       <div class="brand-header">
-        <span class="brand-title">🗺️ 타임라인 멀티뷰어</span>
+        <h1 class="brand-title">🗺️ 타임라인 멀티뷰어</h1>
         <button class="mini" id="mapTypeToggleBtn">위성(스카이뷰)</button>
       </div>
       <div class="privacy-badge">
@@ -903,7 +923,9 @@
         <span>v3.0 (Kakao)</span>
       </div>
       <div style="text-align:center; padding-top:4px; border-top:1px solid #27272a;">
-        <a href="/guide.html" style="margin-right:14px; color:#a1a1aa;">사용 가이드 · FAQ</a>
+        <a href="/about.html" style="margin-right:10px; color:#a1a1aa;">소개</a>
+        <a href="/guide.html" style="margin-right:10px; color:#a1a1aa;">사용 가이드</a>
+        <a href="/contact.html" style="margin-right:10px; color:#a1a1aa;">문의</a>
         <a href="/privacy.html" style="color:#a1a1aa;">개인정보처리방침</a>
       </div>
     </div>
@@ -920,17 +942,18 @@
         <span class="replay-clock" id="replayClock">0000-00-00 00:00</span>
       </div>
       <div class="replay-controls">
-        <button class="mini" id="replayPlayBtn" onclick="toggleReplayPlay()">▶</button>
-        <button class="mini" onclick="resetReplay()">↺</button>
-        <input type="range" id="replaySlider" min="0" max="100" value="0" oninput="seekReplay(this.value)" />
-        <button class="mini" id="replaySpeedBtn" onclick="cycleReplaySpeed()">5x</button>
-        <button class="mini" onclick="toggleReplayHud(false)">✕</button>
+        <button class="mini" id="replayPlayBtn" aria-label="재생/일시정지" onclick="toggleReplayPlay()">▶</button>
+        <button class="mini" aria-label="처음으로" onclick="resetReplay()">↺</button>
+        <input type="range" id="replaySlider" aria-label="재생 위치" min="0" max="100" value="0" oninput="seekReplay(this.value)" />
+        <button class="mini" id="replaySpeedBtn" aria-label="재생 속도" onclick="cycleReplaySpeed()">5x</button>
+        <button class="mini" aria-label="재생기 닫기" onclick="toggleReplayHud(false)">✕</button>
       </div>
     </div>
 
-    <!-- 하단 플로팅 배너 -->
-    <div class="ad-floating" id="floatingAd">
-      <button class="ad-close" onclick="document.getElementById('floatingAd').style.display='none'">✕</button>
+    <!-- 하단 플로팅 배너: AdSense 승인 전에는 빈 상자를 접어 둔다.
+         승인 후 실제 광고 코드를 넣을 때 hidden 속성을 제거하고 아래 span을 광고 단위로 교체한다. -->
+    <div class="ad-floating" id="floatingAd" hidden>
+      <button class="ad-close" aria-label="광고 닫기" onclick="document.getElementById('floatingAd').style.display='none'">✕</button>
       <span>AdSense 하단 배너 영역 (320x50)</span>
     </div>
   </main>
@@ -940,7 +963,7 @@
     <div class="modal-box">
       <div class="modal-header">
         <h2>📥 스마트폰에서 Timeline.json 추출하는 방법</h2>
-        <button class="modal-close" onclick="closeModal('guideModal')">닫기 ✕</button>
+        <button class="modal-close" aria-label="닫기" onclick="closeModal('guideModal')">닫기 ✕</button>
       </div>
       <p style="margin-bottom:12px; color:#a1a1aa;">
         구글 정책 변경으로 인해 타임라인 데이터는 웹(PC)이 아닌 <b>스마트폰 기기 내부</b>에 저장됩니다. 아래 순서대로 내보내기를 진행해 주세요.
@@ -968,7 +991,7 @@
     <div class="modal-box">
       <div class="modal-header">
         <h2>📖 서비스 안내 · FAQ · 개인정보처리방침</h2>
-        <button class="modal-close" onclick="closeModal('aboutModal')">닫기 ✕</button>
+        <button class="modal-close" aria-label="닫기" onclick="closeModal('aboutModal')">닫기 ✕</button>
       </div>
       <h3 style="color:#93c5fd; margin-bottom:6px;">1. 서비스 소개</h3>
       <p style="margin-bottom:14px;">
@@ -995,7 +1018,7 @@
     <div class="modal-box" style="max-width:420px; text-align:center;">
       <div class="modal-header">
         <h2>📸 나의 타임라인 결산 카드</h2>
-        <button class="modal-close" onclick="closeModal('cardModal')">닫기 ✕</button>
+        <button class="modal-close" aria-label="닫기" onclick="closeModal('cardModal')">닫기 ✕</button>
       </div>
       <img id="cardPreviewImg" alt="타임라인 결산 카드" style="width:100%; max-height:60vh; object-fit:contain; border-radius:8px; border:1px solid #27272a;" />
       <div class="btn-row" style="margin-top:12px;">
@@ -1119,8 +1142,9 @@
       document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === tabId));
     }
 
-    document.getElementById('mobileToggleBtn').addEventListener('click', () => {
-      document.getElementById('sidebar').classList.toggle('collapsed');
+    document.getElementById('mobileToggleBtn').addEventListener('click', (e) => {
+      const collapsed = document.getElementById('sidebar').classList.toggle('collapsed');
+      e.currentTarget.setAttribute('aria-expanded', String(!collapsed));
     });
 
     function openModal(id) { document.getElementById(id).classList.add('active'); }

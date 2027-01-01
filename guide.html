@@ -24,6 +24,8 @@
       background-color: #f9fafb;
       margin: 0;
       padding: 40px 20px;
+      word-break: keep-all;
+      overflow-wrap: break-word;
     }
     .container {
       max-width: 780px;
@@ -70,6 +72,11 @@
     }
     footer a { color: #4b5563; text-decoration: none; }
     footer a:hover { text-decoration: underline; }
+    :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+    @media (max-width: 640px) { .container { padding: 24px 18px; } footer { flex-direction: column; gap: 8px; } }
   </style>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2233601652475170"
      crossorigin="anonymous"></script>
@@ -100,7 +107,15 @@
       <li>파일이 없다면 <strong>[샘플 데이터 체험]</strong> 버튼을 눌러 미리 기능을 테스트해 볼 수 있습니다.</li>
     </ol>
 
-    <h2>3. 자주 묻는 질문 (FAQ)</h2>
+    <h2>3. 이렇게 활용해 보세요</h2>
+    <h3>여행 동선 복기</h3>
+    <p>여행 기간의 날짜를 한꺼번에 체크하면 일자별 경로가 색으로 구분되어 지도에 겹쳐 그려집니다. 어느 날 어디를 오래 머물렀는지, 숙소와 관광지 사이를 몇 번 오갔는지 한눈에 확인할 수 있어 여행 일지를 쓸 때 순서가 헷갈리지 않습니다.</p>
+    <h3>연말결산 읽는 법</h3>
+    <p>결산 탭에서는 한 해 동안 방문한 지역과 이동 거리를 요약 카드로 볼 수 있습니다. 정복 지도에서 아직 가 보지 않은 지역을 확인하고, 일지 탭에서 날짜별 기록을 텍스트로 복사해 블로그나 메모에 붙여 넣을 수 있습니다.</p>
+    <h3>일상 패턴 확인</h3>
+    <p>평일 며칠을 겹쳐 보면 출퇴근 경로와 자주 들르는 장소가 드러납니다. 날짜를 3~10일 단위로 나눠 비교하면 지도 렌더링도 빠르고 패턴도 또렷하게 보입니다.</p>
+
+    <h2>4. 자주 묻는 질문 (FAQ)</h2>
 
     <div class="faq-item">
       <h3>Q. 내 위치 기록이 외부 서버에 저장되나요?</h3>
@@ -125,7 +140,7 @@
     <footer>
       <span>© 2026 타임라인 멀티뷰어</span>
       <div>
-        <a href="/">홈</a> · <a href="/privacy.html">개인정보처리방침</a>
+        <a href="/">홈</a> · <a href="/about.html">소개</a> · <a href="/contact.html">문의</a> · <a href="/privacy.html">개인정보처리방침</a>
       </div>
     </footer>
   </div>

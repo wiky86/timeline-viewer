@@ -23,6 +23,8 @@
       background-color: #f9fafb;
       margin: 0;
       padding: 40px 20px;
+      word-break: keep-all;
+      overflow-wrap: break-word;
     }
     .container {
       max-width: 760px;
@@ -46,6 +48,11 @@
     }
     .back-link:hover { text-decoration: underline; }
     .date { color: #6b7280; font-size: 0.88rem; margin-top: 32px; }
+    :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+    @media (max-width: 640px) { .container { padding: 24px 18px; } footer { flex-direction: column; gap: 8px; } }
   </style>
 </head>
 <body>
@@ -73,10 +80,14 @@
     <h2>4. 문의처</h2>
     <p>개인정보처리방침 및 서비스 이용과 관련한 문의는 아래 이메일로 연락해 주시기 바랍니다.</p>
     <ul>
-      <li>이메일: <strong>본인이메일@example.com</strong></li>
+      <li>이메일: <strong><a href="mailto:wiky0609@gmail.com">wiky0609@gmail.com</a></strong></li>
     </ul>
 
-    <p class="date">시행일자: 2026년 11월 29일</p>
+    <p class="date">시행일자: 2026년 11월 29일 · 문의 이메일 갱신: 2027년 1월 1일</p>
+    <footer style="margin-top:24px; padding-top:16px; border-top:1px solid #e5e7eb; font-size:0.88rem; color:#6b7280; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+      <span>© 2026 타임라인 멀티뷰어</span>
+      <div><a href="/">홈</a> · <a href="/about.html">소개</a> · <a href="/guide.html">사용 가이드</a> · <a href="/contact.html">문의</a></div>
+    </footer>
   </div>
 </body>
 </html>
